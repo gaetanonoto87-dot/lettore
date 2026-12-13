@@ -251,7 +251,8 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
         <button class="chip" data-m="notizie">Notizie</button><button class="chip" data-m="romanzo">Romanzo</button>
       </div>
     </div>
-    <div class="fld"><label for="voice">Voce</label><select id="voice"></select></div>
+    <div class="fld"><label for="voice">Voce</label><select id="voice"></select>
+      <div id="inUso" class="note"></div></div>
     <details id="neuBox" style="margin-bottom:12px">
       <summary style="font-size:.8rem;color:var(--accent);cursor:pointer">Voce neurale con chiave propria</summary>
       <div class="fld" style="margin-top:10px"><label for="neuProv">Servizio</label>
@@ -1354,7 +1355,8 @@ function neuCatalogo(){
     CATALOGO[NEU.prov]=lista;
     lsSet("lettore:voci:"+NEU.prov,lista);
     neuVoci();
-    $("neuMsg").textContent="Catalogo caricato: "+lista.length+" voci italiane. Scegline una e premi Prova.";
+    $("neuMsg").textContent="Catalogo caricato: "+lista.length+" voci italiane, ora sono anche nel menu Voce qui sopra.";
+    fillVoices();
     NEU.err="";neuSave();renderDiag();
   }).catch(function(e){
     var code=(e&&e.code)||"errore";NEU.err=code;neuSave();
@@ -2064,7 +2066,7 @@ function diagText(){
 function renderDiag(){var el=$("diag");if(el)el.innerHTML=esc(diagText()).replace(/\n/g,"<br>")}
 function fillVoices(){
   var sel=$("voice"),all=(synth.getVoices()||[]).filter(function(v){return v&&v.name});
-  if(!all.length&&!CT)return;
+  if(!all.length&&!CT&&!NEU.key)return;
   var vs=all;
   var it=vs.filter(isIt).sort(function(a,b){return quality(b)-quality(a)});
   var other=vs.filter(function(v){return !isIt(v)}).sort(function(a,b){return (a.lang||"").localeCompare(b.lang||"")});
@@ -2078,6 +2080,23 @@ function fillVoices(){
     });
     sel.appendChild(g);
   }
+  var cat=CATALOGO[NEU.prov]||lsGet("lettore:voci:"+NEU.prov);
+  if(NEU.key){
+    var gn=document.createElement("optgroup");
+    gn.label="Voce neurale · "+(NEU.prov==="azure"?"Azure":"Google");
+    var lneu=(cat&&cat.length)?cat:(NEU.prov==="azure"?VOCI_AZ:VOCI_GO).map(function(v){return {id:v[0],n:v[1]}});
+    lneu.forEach(function(v){
+      var o=document.createElement("option");o.value="neu:"+v.id;
+      o.textContent=v.n+(v.g?" · "+v.g:"");
+      gn.appendChild(o);
+    });
+    sel.appendChild(gn);
+  }else{
+    var gx=document.createElement("optgroup");gx.label="Voce neurale";
+    var ox=document.createElement("option");ox.value="";ox.disabled=true;
+    ox.textContent="Serve una chiave: aprila qui sotto";
+    gx.appendChild(ox);sel.appendChild(gx);
+  }
   if(CT){
     var g0=document.createElement("optgroup");g0.label="Voce di Claude · neurale";
     CVOICES.forEach(function(v){
@@ -2090,8 +2109,12 @@ function fillVoices(){
   var pref=(lsGet("lettore:prefs")||{}).voice,saved=vs.filter(function(v){return v.name===pref})[0];
   var pick=(saved&&(isIt(saved)||!it.length))?saved:(it[0]||vs[0]||null);
   S.voice=pick;
-  if(S.cvoice&&CT)sel.value="claude:"+S.cvoice;
+  if(NEU.on&&NEU.key)sel.value="neu:"+NEU.voice;
+  else if(S.cvoice&&CT)sel.value="claude:"+S.cvoice;
   else if(pick)sel.value=pick.name;
+  var iu=$("inUso");
+  if(iu)iu.textContent="In uso adesso: "+(NEU.on&&NEU.key?("voce neurale "+NEU.voice)
+    :(S.cvoice&&CT?("voce di Claude, "+S.cvoice):(S.voice?S.voice.name+" (voce del dispositivo)":"nessuna")));
   $("warn").textContent=CT?("La voce di Claude e neurale e non va installata: funziona dentro questa pagina, su qualunque dispositivo."+(all.length?"":" Qui non ci sono voci di sistema."))
     :(it.length?"Qui comandano le voci installate nel sistema; quelle marcate Natural, Premium o Enhanced suonano molto meglio delle altre.":"Nessuna voce italiana nel sistema.");
   voiceNotice();renderDiag();
@@ -2245,9 +2268,21 @@ document.addEventListener("keydown",function(e){
 $("voice").onchange=function(){
   var val=this.value;
   S.voiceChosen=true;
-  if(val.indexOf("claude:")===0){S.cvoice=val.slice(7)}
-  else{S.cvoice=null;S.voice=(synth.getVoices()||[]).filter(function(v){return v.name===val})[0]||S.voice}
-  savePrefs();voiceNotice();renderDiag();if(S.playing)start();
+  if(val.indexOf("neu:")===0){
+    NEU.voice=val.slice(4);NEU.on=true;NEU.err="";neuSave();
+    S.cvoice=null;PRE={};
+    $("neuOn").classList.add("on");
+    try{$("neuVoice").value=NEU.voice}catch(e){}
+    $("neuMsg").textContent="Attiva: legge con "+NEU.voice+", e continua a schermo spento.";
+  }else{
+    if(NEU.on){NEU.on=false;neuSave();$("neuOn").classList.remove("on")}
+    if(val.indexOf("claude:")===0){S.cvoice=val.slice(7)}
+    else{S.cvoice=null;S.voice=(synth.getVoices()||[]).filter(function(v){return v.name===val})[0]||S.voice}
+  }
+  savePrefs();voiceNotice();renderDiag();
+  var iu2=$("inUso");
+  if(iu2)iu2.textContent="In uso adesso: "+(NEU.on?("voce neurale "+NEU.voice):(S.cvoice?("voce di Claude, "+S.cvoice):(S.voice?S.voice.name+" (voce del dispositivo)":"nessuna")));
+  if(S.playing)start();
 };
 $("rate").oninput=function(){modoManuale();S.rate=parseFloat(this.value);$("rateV").textContent=S.rate.toFixed(2)+"×";mark();savePrefs()};
 $("rate").onchange=function(){if(S.playing)start()};
@@ -2320,9 +2355,9 @@ $("copyChip").onclick=function(){
   }).catch(function(){self.textContent="Copia non riuscita"});
 };
 $("neuProv").onchange=function(){NEU.prov=this.value;$("neuRegBox").style.display=NEU.prov==="azure"?"":"none";neuVoci();neuSave()};
-$("neuKey").onchange=function(){NEU.key=this.value.trim();neuSave()};
+$("neuKey").onchange=function(){NEU.key=this.value.trim();neuSave();fillVoices()};
 $("neuReg").onchange=function(){NEU.reg=this.value;neuSave()};
-$("neuVoice").onchange=function(){NEU.voice=this.value;neuSave();PRE={}};
+$("neuVoice").onchange=function(){NEU.voice=this.value;neuSave();PRE={};if(NEU.on){fillVoices();if(S.playing)start()}};
 $("neuList").onclick=neuCatalogo;
 $("neuTest").onclick=function(){
   NEU.key=$("neuKey").value.trim();neuSave();
@@ -2347,13 +2382,13 @@ $("neuOn").onclick=function(){
     el0.classList.remove("hide");
     return;
   }
-  NEU.on=!NEU.on;this.classList.toggle("on",NEU.on);neuSave();
+  NEU.on=!NEU.on;this.classList.toggle("on",NEU.on);NEU.voice=$("neuVoice").value||NEU.voice;neuSave();fillVoices();
   $("neuMsg").textContent=NEU.on?"Attiva: da ora legge con la voce neurale, e continua a schermo spento.":"Disattivata: torno alla voce precedente.";
   if(S.playing)start();
 };
 $("neuClear").onclick=function(){
   NEU.key="";NEU.on=false;$("neuKey").value="";neuSave();
-  $("neuOn").classList.remove("on");$("neuMsg").textContent="Chiave dimenticata.";
+  $("neuOn").classList.remove("on");$("neuMsg").textContent="Chiave dimenticata.";fillVoices();
 };
 $("modoChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip");if(!b)return;
