@@ -6,6 +6,19 @@ di ripasso, e pianifica lo studio sulla data d'esame.
 
 Pagina: https://gaetanonoto87-dot.github.io/lettore/
 
+## L'esame del capitolo
+
+Quando la lezione porta in fondo le sue domande, il lettore le riconosce e le propone una per volta:
+le dice a voce, mostra la traccia della risposta e chiede di giudicarsi. Alla fine esce un voto in
+trentesimi e il verdetto se passare alla lezione successiva. Le domande incerte finiscono nel ripasso
+del mattino dopo.
+
+## I due contesti
+
+Scrivania tiene tutto attivo ed e anche la modalita da usare in auto. Letto rallenta la voce, abbassa
+il volume, scurisce lo schermo e si ferma alla fine di ogni sezione aspettando un tocco: cosi, se ci si
+addormenta, il punto raggiunto e esatto.
+
 ## La voce
 
 Legge con Paola, un modello vocale neurale (Piper, it_IT-paola-medium) che gira dentro il dispositivo:

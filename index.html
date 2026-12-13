@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .top p{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:50ch}
 </style>
 <header class="top" id="top"><div class="wrap">
-  <h1>Lettore di studio</h1>
+  <h1 class="tit"><svg class="volpe" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a3e"/><stop offset="1" stop-color="#c2701f"/></linearGradient></defs><path d="M13 24 L9.5 7 Q9.2 5.6 10.6 6.2 L25 13.2 Z" fill="url(#gv)"/><path d="M51 24 L54.5 7 Q54.8 5.6 53.4 6.2 L39 13.2 Z" fill="url(#gv)"/><path d="M14.6 21.4 L12.4 10.6 L22 15.4 Z" fill="#7d4512"/><path d="M49.4 21.4 L51.6 10.6 L42 15.4 Z" fill="#7d4512"/><path d="M32 11.5 Q45 13.5 51.5 21.5 Q54 31 47 41 Q40.5 50 32 54.5 Q23.5 50 17 41 Q10 31 12.5 21.5 Q19 13.5 32 11.5 Z" fill="url(#gv)"/><path d="M32 29 Q41 31 45.5 38.5 Q40 49 32 54.5 Q24 49 18.5 38.5 Q23 31 32 29 Z" fill="#f7ecdc"/><ellipse cx="24.4" cy="29.8" rx="3.5" ry="2.9" fill="#2b2320"/><ellipse cx="39.6" cy="29.8" rx="3.5" ry="2.9" fill="#2b2320"/><circle cx="25.6" cy="28.8" r="1" fill="#fff" opacity=".85"/><circle cx="40.8" cy="28.8" r="1" fill="#fff" opacity=".85"/><path d="M29.2 43.6 Q32 41.9 34.8 43.6 Q32 47 29.2 43.6 Z" fill="#2b2320"/><path d="M32 46.6 L32 48.4 M32 48.4 Q29.8 50.4 28 48.8 M32 48.4 Q34.2 50.4 36 48.8" stroke="#2b2320" stroke-width="1.15" stroke-linecap="round" fill="none" opacity=".7"/></svg><span>Lettore di studio</span></h1>
   <div id="verLine" class="note" style="margin-top:4px"></div>
   <div id="updBar" class="card hide" style="margin-top:12px;padding:11px 13px;display:flex;gap:10px;align-items:center;font-size:.85rem">
     <span style="flex:1 1 auto">C'e una versione nuova.</span>
@@ -124,7 +124,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .sent{border-radius:6px;cursor:pointer;transition:background .18s ease}
 .sent:hover{background:var(--accent-soft)}
 .sent.done{color:var(--muted)}
-.sent.cur{background:var(--hl);box-shadow:0 0 0 1px var(--hl-line) inset;color:#1f2124}
+.sent.cur{background:#ffe08a;box-shadow:0 0 0 1px #e0bb55 inset;color:#15161a}
 .sent.mk{border-left:3px solid var(--mark);padding-left:5px;margin-left:-8px}
 .sent.bmk::after{content:"\1F516";font-size:.62em;vertical-align:super;margin-left:2px;opacity:.8}
 .sent.hit{outline:2px dashed var(--accent);outline-offset:1px}
@@ -196,7 +196,6 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     <button class="tab" data-p="idx">Indice</button>
     <button class="tab" data-p="bm">Segnalibri</button>
     <button class="tab" data-p="srs">Oggi</button>
-    <button class="tab" data-p="tutor">Tutor</button>
     <button class="tab" data-p="rev">Ripasso</button>
     <button class="tab" data-p="find">Cerca</button>
     <button class="tab" data-p="voice">Voce</button>
@@ -217,23 +216,17 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     <p class="note">Il segnalibro tiene il punto esatto in cui eri: toccalo per tornarci. Il lettore ricorda comunque l'ultima posizione, ma i segnalibri restano dove li metti.</p>
   </div>
   <div class="card sheet hide" id="p-srs">
+    <div id="esameBox" class="hide" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--hl-line)">
+      <h4 class="sh" style="margin-top:0">Esame del capitolo</h4>
+      <div id="esameOut"></div>
+    </div>
     <h4 class="sh">Ripasso di oggi</h4>
     <div id="srsOut"></div>
     <div class="chips" style="margin-top:12px">
-      <button class="chip on" id="voceBtn">Ripasso a voce</button>
       <button class="chip" id="srsGen">Crea domande dai segnati</button>
       <button class="chip" id="srsAll">Vedi tutte le schede</button>
     </div>
     <p class="note">Le schede tornano a 1, 3, 7, 21 e 45 giorni. Quelle che non ricordi tornano tra dieci minuti e ripartono da capo.</p>
-  </div>
-  <div class="card sheet hide" id="p-tutor">
-    <h4 class="sh">Tutor</h4>
-    <div class="chips">
-      <button class="chip" id="quizBtn">Interrogami</button>
-      <button class="chip" id="glosBtn">Glossario</button>
-      <button class="chip" id="explBtn">Spiega la frase</button>
-    </div>
-    <div id="tutorOut" class="note">Lavora sulla sezione che stai ascoltando: genera domande e valuta le tue risposte, estrae i termini tecnici con la definizione, o rispiega in parole semplici la frase su cui sei fermo.</div>
   </div>
   <div class="card sheet hide" id="p-rev">
     <h4 class="sh">Da ripassare</h4>
@@ -258,7 +251,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     </div>
     <div class="fld"><label>Dove stai ascoltando</label>
       <div class="chips" id="ctxChips" style="margin-bottom:0">
-        <button class="chip" data-c="scrivania">Scrivania</button><button class="chip" data-c="auto">Auto</button><button class="chip" data-c="letto">Letto</button>
+        <button class="chip" data-c="scrivania">Scrivania</button><button class="chip" data-c="letto">Letto</button>
       </div>
       <div id="ctxNote" class="note"></div></div>
     <div class="fld"><label>Voce</label>
@@ -277,11 +270,6 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
       <div id="pipMsg" class="note"></div>
     </div>
     <div class="fld"><label for="rate">Velocita <b id="rateV">1.00&times;</b></label><input type="range" id="rate" min="0.5" max="2" step="0.05" value="1"></div>
-    <div class="fld"><label>Espressivita</label>
-      <div class="chips" id="exprChips" style="margin-bottom:0">
-        <button class="chip" data-e="0.4">Bassa</button><button class="chip on" data-e="1">Media</button><button class="chip" data-e="1.7">Alta</button>
-      </div>
-    </div>
     <div class="fld"><label>Pausa tra le frasi</label>
       <div class="chips" id="gapChips" style="margin-bottom:0">
         <button class="chip on" data-g="0.5">0,5 s</button><button class="chip" data-g="1">1 s</button><button class="chip" data-g="1.5">1,5 s</button>
@@ -350,10 +338,12 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 #counter{font-size:.76rem;color:var(--muted);margin-left:auto;text-align:right;line-height:1.25;flex:0 0 auto;white-space:nowrap}
 <style>
 #bar{flex:0 0 auto;position:relative;transition:margin-left .22s ease;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:11}
+.volpe{width:34px;height:34px;flex:0 0 auto;vertical-align:middle}
+h1.tit{display:flex;align-items:center;gap:10px}
+#tapGoBtn .volpe{width:30px;height:30px;margin-right:9px}
 #tapGo{margin:12px 0}
 #tapGoBtn{width:100%;padding:22px 16px;font-size:1.05rem;border-radius:14px;border:1px solid var(--hl-line);background:var(--hl);color:inherit;cursor:pointer}
 body.notte{filter:brightness(.6) saturate(.85)}
-body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
 #noaudio{font-size:.81rem;line-height:1.45;background:var(--hl);border:1px solid var(--hl-line);border-radius:12px;padding:10px 12px;margin:10px 0 0;color:#1f2124}
 #noaudio b{display:block;margin-bottom:3px}
 #noaudio a{color:inherit;font-weight:600;word-break:break-all}
@@ -362,7 +352,9 @@ body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
 #recall .row{margin-top:0;justify-content:flex-start}
 #toast{display:flex;align-items:center;gap:10px;font-size:.79rem;background:var(--sink);border:1px solid var(--line);border-radius:999px;padding:6px 7px 6px 14px;margin:10px 0 0;width:max-content;max-width:100%}
 #toast button{border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:3px 11px;font-size:.77rem}
-#prog{position:absolute;top:0;left:0;right:0;height:3px;background:var(--line);cursor:pointer;transition:height .15s}
+.linea{display:flex;align-items:center;gap:10px;margin-top:10px}
+.linea span{font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+#prog{position:relative;flex:1 1 auto;height:6px;border-radius:99px;background:var(--line);cursor:pointer;overflow:hidden}
 #prog:hover{height:6px}
 #progFill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 .player{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:11px 0 13px}
@@ -386,10 +378,9 @@ body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
 </style>
 <audio id="player" preload="auto"></audio>
 <div id="bar" class="hide">
-  <div id="prog"><div id="progFill"></div></div>
   <div class="wrap">
     <div id="noaudio" class="hide"></div>
-    <div id="tapGo" class="hide"><button id="tapGoBtn">Continua</button></div>
+    <div id="tapGo" class="hide"><button id="tapGoBtn"><svg class="volpe" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gvn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a3e"/><stop offset="1" stop-color="#c2701f"/></linearGradient></defs><path d="M13 24 L9.5 7 Q9.2 5.6 10.6 6.2 L25 13.2 Z" fill="url(#gvn)"/><path d="M51 24 L54.5 7 Q54.8 5.6 53.4 6.2 L39 13.2 Z" fill="url(#gvn)"/><path d="M14.6 21.4 L12.4 10.6 L22 15.4 Z" fill="#7d4512"/><path d="M49.4 21.4 L51.6 10.6 L42 15.4 Z" fill="#7d4512"/><path d="M32 11.5 Q45 13.5 51.5 21.5 Q54 31 47 41 Q40.5 50 32 54.5 Q23.5 50 17 41 Q10 31 12.5 21.5 Q19 13.5 32 11.5 Z" fill="url(#gvn)"/><path d="M32 29 Q41 31 45.5 38.5 Q40 49 32 54.5 Q24 49 18.5 38.5 Q23 31 32 29 Z" fill="#f7ecdc"/><path d="M21 30.2 Q24.4 27.4 27.8 30.2" stroke="#2b2320" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M36.2 30.2 Q39.6 27.4 43 30.2" stroke="#2b2320" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M29.2 43.6 Q32 41.9 34.8 43.6 Q32 47 29.2 43.6 Z" fill="#2b2320"/><path d="M32 46.6 L32 48.4 M32 48.4 Q29.8 50.4 28 48.8 M32 48.4 Q34.2 50.4 36 48.8" stroke="#2b2320" stroke-width="1.15" stroke-linecap="round" fill="none" opacity=".7"/></svg><span id="tapGoTxt">Continua</span></button></div>
     <div id="recall" class="hide">
       <span class="q" id="recallQ"></span>
       <div class="row"><button class="btn primary" id="recallGo">Ho ripetuto, continua</button><button class="btn" id="recallBack">Rileggi il paragrafo</button></div>
@@ -408,6 +399,11 @@ body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
         <button class="ico sm" id="star" title="Segna la frase">&#9733;</button>
       </div>
     </div>
+    <div class="linea">
+      <span id="tFatto">0:00</span>
+      <div id="prog"><div id="progFill"></div></div>
+      <span id="tResta"></span>
+    </div>
   </div>
 </div>
 
@@ -418,7 +414,7 @@ body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="1.7",APPDATA="13 dicembre 2026";
+var APPVER="1.8",APPDATA="14 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -724,7 +720,7 @@ function build(text,title,blocks,dropped){
   var paras=text.split(/\n{2,}/).map(function(p){return p.trim()}).filter(Boolean);
   var reader=$("reader");reader.innerHTML="";
   S.items=[];S.paraStart=[];S.heads=[];S.blocks=blocks||[];S.repeated={};S.paraDone=0;S.recallCount=0;
-  S.skippedLines=dropped||0;
+  S.skippedLines=dropped||0;S.esame=null;ESA.on=false;
   var afterRefs=false,pi=0;
   paras.forEach(function(p){
     var bm=p.match(/^\u0002(\d+)$/);
@@ -793,6 +789,7 @@ function build(text,title,blocks,dropped){
   setStatus("");
   if(text.length<300000)lsSet("lettore:last",{text:text,title:title,blocks:S.blocks,dropped:S.skippedLines});
   buildIndex();renderMarks();renderBm();llRegister();libSave();libPull();libRender();
+  esameTrova();esameRender();srsBadge();
   var spot=lsGet("lettore:spot:"+S.key);
   if(spot&&spot.idx>2&&spot.idx<S.items.length-1){
     $("loader").classList.remove("hide");$("drop").classList.add("hide");$("pasteBox").classList.add("hide");
@@ -881,7 +878,14 @@ function mark(){
   var tot=countPlayable(),pos=0;
   for(var k=0;k<=S.idx&&k<S.items.length;k++)if(playable(k))pos++;
   $("progFill").style.width=(tot?(pos/tot*100):0)+"%";
-  $("counter").textContent=(S.review?"ripasso · ":"")+pos+" di "+tot+" · "+estimate(S.idx)+" rimasti";
+  $("counter").textContent=(S.review?"ripasso · ":"")+pos+" di "+tot;
+  try{
+    var fatti=0;
+    for(var q=0;q<S.idx&&q<S.items.length;q++)if(!S.items[q].skip)fatti+=(S.items[q].text||"").split(/\s+/).length;
+    var sec=Math.round(fatti/(150*S.rate)*60),mm=Math.floor(sec/60),ss=("0"+(sec%60)).slice(-2);
+    $("tFatto").textContent=mm+":"+ss;
+    $("tResta").textContent="resta "+estimate(S.idx);
+  }catch(e){}
   var sec="";
   for(var h=S.heads.length-1;h>=0;h--){if(S.heads[h].i<=S.idx){sec=S.heads[h].text;break}}
   $("nowTitle").textContent=sec||S.title||"";
@@ -935,7 +939,7 @@ function afterSentence(it,pr){
       nottePausa();
       return;
     }
-    schedule(Math.max(60,pr.pause*1000));
+    schedule(NEU.on?60:Math.max(60,pr.pause*1000));   /* con Paola la pausa e gia dentro l'audio */
   }
 }
 function askRecall(para){
@@ -959,7 +963,6 @@ function askRecall(para){
       }).catch(function(){});
     }
   }
-  if(CTX.dove==="auto"&&NEU.on)voceDire($("recallQ").textContent,function(){});
   $("recallGo").onclick=function(){$("recall").classList.add("hide");S.idx=nextIdx(S.idx);saveSpot();mark();start()};
   $("recallBack").onclick=function(){$("recall").classList.add("hide");jump(S.paraStart[para]);start()};
 }
@@ -983,7 +986,7 @@ function start(){
   S.busy=false;
   if(synth.speaking||synth.pending){synth.cancel();schedule(90)}
   else{speak()}
-  watchdog();
+  watchdog();codaRiempi();
 }
 function stop(){S.playing=false;S.busy=false;clearTimeout(S.timer);S.timer=null;try{$("player").pause()}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
 function icon(){$("play").innerHTML=S.playing?"&#10073;&#10073;":"&#9654;"}
@@ -1431,7 +1434,7 @@ function pipWav(pcm,sr){
   for(var i=0,q=44;i<n;i++,q+=2){var v=pcm[i];d.setInt16(q,v>=1?32767:(v<=-1?-32768:(v*32768)|0),true)}
   return new Blob([d.buffer],{type:"audio/wav"});
 }
-function pipSintesi(testo,rate){
+function pipSintesi(testo,rate,pausa){
   var t0=Date.now();
   return pipSessione().then(function(ses){
     var ort=window.ort,c=PIP.cfg||{},inf=c.inference||{},
@@ -1457,7 +1460,8 @@ function pipSintesi(testo,rate){
         });
       },Promise.resolve()).then(function(){
         if(!tot)throw {code:"nessun suono"};
-        var all=new Float32Array(tot),o=0;
+        var coda=Math.round(Math.max(0,Math.min(3,pausa||0))*sr);
+        var all=new Float32Array(tot+coda),o=0;
         pezzi.forEach(function(x){all.set(x,o);o+=x.length});
         PIP.ms=Date.now()-t0;PIP.sec=tot/sr;
         return pipWav(all,sr);
@@ -1506,20 +1510,37 @@ function pipSpiega(e){
   if(c.indexOf("incompleto")>=0)return "Lo scaricamento si e interrotto a meta: premi di nuovo Scarica.";
   return "Controlla la connessione e riprova.";
 }
-function neuChiave(testo,rate){return NEU.prov+"|"+NEU.voice+"|"+Math.round(rate*20)+"|"+hash(testo)}
-function neuFetch(testo,rate){
-  return pipSintesi(testo,rate);
+function neuChiave(testo,rate,pausa){return NEU.prov+"|"+NEU.voice+"|"+Math.round(rate*20)+"|"+Math.round((pausa||0)*10)+"|"+hash(testo)}
+function neuFetch(testo,rate,pausa){
+  return pipSintesi(testo,rate,pausa);
 }
-function neuAudio(testo,rate){
-  var k=neuChiave(testo,rate);
+function neuAudio(testo,rate,pausa){
+  var k=neuChiave(testo,rate,pausa);
   if(PRE[k])return PRE[k];
   var p=cacheGet(k).then(function(b){
     if(b)return b;
-    return neuFetch(testo,rate).then(function(blob){cachePut(k,blob);return blob});
+    return neuFetch(testo,rate,pausa).then(function(blob){cachePut(k,blob);return blob});
   });
   PRE[k]=p;
-  setTimeout(function(){delete PRE[k]},120000);
+  setTimeout(function(){delete PRE[k]},600000);
   return p;
+}
+/* ---------- coda: audio pronto molto in anticipo, perche in secondo piano il telefono rallenta il calcolo ---------- */
+var CODA={lav:false};
+function codaSec(t){return Math.max(1.2,String(t).split(/\s+/).length/2.6);}
+function codaRiempi(){
+  if(CODA.lav||!NEU.on||!S.playing)return;
+  CODA.lav=true;
+  var sec=0,fatti=0,n=nextIdx(S.idx);
+  function passo(){
+    if(!S.playing||!NEU.on||sec>110||fatti>=12||n>=S.items.length){CODA.lav=false;return}
+    var it=S.items[n],pr=prosody(n),testo=it.speak||it.text,dopo=nextIdx(n);
+    sec+=codaSec(testo)+pr.pause;fatti++;
+    neuAudio(testo,pr.rate*(it.slow?0.92:1),pr.pause).then(function(){
+      n=dopo;setTimeout(passo,0);
+    },function(){CODA.lav=false});
+  }
+  passo();
 }
 function mediaInfo(){
   if(!navigator.mediaSession)return;
@@ -1537,7 +1558,7 @@ function mediaInfo(){
 function neuParla(it,pr){
   var el=$("player"),rate=pr.rate*(it.slow?0.92:1);
   S.busy=true;
-  neuAudio(it.speak||it.text,rate).then(function(blob){
+  neuAudio(it.speak||it.text,rate,pr.pause).then(function(blob){
     if(!S.playing){S.busy=false;return}
     if(el.src&&el.src.indexOf("blob:")===0)try{URL.revokeObjectURL(el.src)}catch(e){}
     el.src=URL.createObjectURL(blob);
@@ -1546,9 +1567,7 @@ function neuParla(it,pr){
     S.audioOk=true;hideNoAudio();mediaInfo();
     var pl=el.play();
     if(pl&&pl.catch)pl.catch(function(){S.busy=false;neuErrore({code:"blocco audio"})});
-    /* prepara la prossima, cosi non si sente l'attesa */
-    var n=nextIdx(S.idx);
-    if(n<S.items.length)neuAudio(S.items[n].speak||S.items[n].text,prosody(n).rate).catch(function(){});
+    codaRiempi();   /* riempie avanti: cosi la lettura regge anche fuori dallo schermo */
   }).catch(function(e){S.busy=false;neuErrore(e)});
 }
 function neuErrore(e){
@@ -1578,9 +1597,9 @@ function setModo(m,silent){
   var v=MODI[m];
   S.modo=v?m:null;
   if(v){
-    S.rate=v.rate;S.expr=v.expr;S.gap=v.gap;S.recall=v.recall;S.skipOn=v.skipOn;S.repeat=v.repeat;
+    S.rate=v.rate;S.expr=1;S.gap=v.gap;S.recall=v.recall;S.skipOn=v.skipOn;S.repeat=v.repeat;
     $("rate").value=S.rate;$("rateV").textContent=S.rate.toFixed(2)+"\u00d7";
-    pickChip("exprChips","e",S.expr);pickChip("gapChips","g",S.gap);
+    pickChip("gapChips","g",S.gap);
     $("recallEvery").value=String(S.recall);
     $("recallV").textContent=S.recall?("ogni "+S.recall+(S.recall===1?" paragrafo":" paragrafi")):"spento";
     $("skipChip").classList.toggle("on",S.skipOn);
@@ -2108,27 +2127,23 @@ function ctxApply(dove,avvio){
   CTX.dove=dove;lsSet("lettore:ctx",{dove:dove});
   var r=CTX.rate0,g=CTX.gap0;
   if(dove==="letto"){r=Math.min(r,0.92);g=Math.max(g,1.5)}
-  if(dove==="auto"){g=Math.max(g,1)}
   S.rate=r;S.gap=g;
   try{$("rate").value=String(r);$("rateV").textContent=r.toFixed(2)+"\u00d7"}catch(e){}
   try{pickChip("gapChips","g",g)}catch(e){}
   try{$("player").volume=dove==="letto"?0.55:1}catch(e){}
   document.body.classList.toggle("notte",dove==="letto");
-  document.body.classList.toggle("auto",dove==="auto");
   try{
     [].forEach.call($("ctxChips").children,function(b){b.classList.toggle("on",b.dataset.c===dove)});
-    $("ctxNote").textContent=dove==="auto"
-      ? "Ripasso di cose gia ascoltate. Pause lunghe, domande dette a voce, niente da guardare."
-      : (dove==="letto"
-        ? "Si ferma a ogni sezione e aspetta un tocco, cosi se ti addormenti sai dove sei arrivato. Quello che confermi entra nel ripasso di domani mattina."
-        : "Tutto attivo: evidenziazioni, schede e quiz scritto.");
+    $("ctxNote").textContent=dove==="letto"
+      ? "Si ferma a ogni sezione e aspetta un tocco, cosi se ti addormenti sai dove sei arrivato. Quello che confermi entra nel ripasso di domani mattina."
+      : "Tutto attivo: evidenziazioni, schede e quiz scritto. E la modalita da tenere anche in auto.";
   }catch(e){}
   if(!avvio){savePrefs();if(S.playing)start()}
   renderDiag();
 }
 function nottePausa(){
   var el=$("tapGo");el.classList.remove("hide");
-  $("tapGoBtn").textContent="Continua \u00b7 sezione "+(S.items[S.idx]?(S.items[S.idx].para+1):"")+" di "+S.paraStart.length;
+  $("tapGoTxt").textContent="Continua \u00b7 sezione "+(S.items[S.idx]?(S.items[S.idx].para+1):"")+" di "+S.paraStart.length;
   try{$("tapGoBtn").focus()}catch(e){}
 }
 function codaMattino(para){
@@ -2141,6 +2156,108 @@ function codaMattino(para){
     d.setDate(d.getDate()+1);d.setHours(7,0,0,0);
     ult.due=d.getTime();srsSave(a);srsBadge();
   }
+}
+/* ---------- esame del capitolo: le domande che la lezione porta in fondo ---------- */
+var ESA={on:false,i:0,punti:[],mostra:false};
+function pulito(t){return String(t||"").replace(/[\u2019\u02bc]/g,"'").trim()}
+function esameTrova(){
+  S.esame=null;
+  var start=-1;
+  for(var i=0;i<S.items.length;i++){
+    var t=pulito(S.items[i].text).toLowerCase().replace(/[.:]+$/,"");
+    if(/^domande d'esame$/.test(t)||/^domande di esame$/.test(t)||/^domande finali$/.test(t)){start=i;break}
+  }
+  if(start<0)return;
+  var qs=[];
+  for(var j=start+1;j<S.items.length;j++){
+    var tx=pulito(S.items[j].text);
+    if(/\?$/.test(tx))qs.push({q:tx,i:j});
+  }
+  if(qs.length<3)return;
+  /* tracce di risposta: i punti del riepilogo, altrimenti le chiusure di sezione */
+  var tracce=[];
+  S.items.forEach(function(it,k){
+    var tx=pulito(it.text);
+    if(/^(primo|secondo|terzo|quarto|quinto|sesto|settimo|ottavo) punto[.:]/i.test(tx)&&k<start)tracce.push(tx);
+  });
+  if(tracce.length<qs.length){
+    tracce=[];
+    S.items.forEach(function(it,k){
+      var tx=pulito(it.text);
+      if(/^chiudo la sezione/i.test(tx)&&k<start)tracce.push(tx);
+    });
+  }
+  qs.forEach(function(c,n){c.traccia=tracce[n]||""});
+  S.esame={q:qs.slice(0,8)};
+}
+function esameRender(){
+  var box=$("esameBox"),out=$("esameOut");
+  if(!S.esame){box.classList.add("hide");return}
+  box.classList.remove("hide");out.innerHTML="";
+  function p(cls,txt){var d=document.createElement("div");d.className=cls;d.textContent=txt;out.appendChild(d);return d}
+  function chip(txt,fn,on){var b=document.createElement("button");b.className="chip"+(on?" on":"");b.textContent=txt;b.onclick=fn;return b}
+  var voti=esameVoti(),mio=voti[S.key];
+  if(!ESA.on){
+    p("note",S.esame.q.length+" domande, una per volta. Rispondi a voce, poi di' com'e andata: alla fine esce un voto in trentesimi.");
+    if(mio)p("step","Ultimo voto: "+mio.voto+" su 30, del "+mio.quando+".");
+    var c=document.createElement("div");c.className="chips";
+    c.appendChild(chip("Comincia l'esame",function(){ESA.on=true;ESA.i=0;ESA.punti=[];ESA.mostra=false;esameRender()},true));
+    out.appendChild(c);
+    return;
+  }
+  if(ESA.i>=S.esame.q.length){esameFine(out,p,chip);return}
+  var cur=S.esame.q[ESA.i];
+  p("step","Domanda "+(ESA.i+1)+" di "+S.esame.q.length);
+  p("qa",cur.q);
+  var c2=document.createElement("div");c2.className="chips";c2.style.marginTop="10px";
+  if(!ESA.mostra){
+    c2.appendChild(chip("Ho risposto: mostra la traccia",function(){ESA.mostra=true;esameRender()},true));
+    c2.appendChild(chip("Risenti la domanda",function(){if(NEU.on)voceDire(cur.q,function(){})}));
+  }else{
+    if(cur.traccia)p("verdict",cur.traccia);
+    else p("note","Questa lezione non porta una traccia scritta: giudica tu la tua risposta.");
+    c2.appendChild(chip("Giusta",function(){esameSegna(2)}));
+    c2.appendChild(chip("Quasi",function(){esameSegna(1)}));
+    c2.appendChild(chip("Sbagliata",function(){esameSegna(0)}));
+  }
+  out.appendChild(c2);
+  if(NEU.on&&!ESA.mostra)voceDire(cur.q,function(){});
+}
+function esameSegna(punti){
+  var cur=S.esame.q[ESA.i];
+  ESA.punti.push({q:cur.q,t:cur.traccia,p:punti});
+  if(punti<2)esameInCoda(cur);
+  ESA.i++;ESA.mostra=false;esameRender();
+}
+function esameInCoda(cur){
+  var c={type:"frase",front:cur.q,back:cur.traccia||"Riascolta la sezione che risponde a questa domanda."};
+  if(srsAdd(c)){
+    var a=srsAll(),ult=a[a.length-1],d=new Date();
+    d.setDate(d.getDate()+1);d.setHours(7,0,0,0);
+    ult.due=d.getTime();srsSave(a);srsBadge();
+  }
+}
+function esameVoti(){return lsGet("lettore:voti")||{}}
+function esameFine(out,p,chip){
+  var tot=0;ESA.punti.forEach(function(x){tot+=x.p});
+  var max=ESA.punti.length*2,voto=max?Math.round(tot/max*30):0;
+  var deboli=ESA.punti.filter(function(x){return x.p<2}).length;
+  var verdetto=voto>=27?"Ottimo. Passa pure alla lezione successiva."
+    :(voto>=24?"Hai passato il capitolo: puoi andare avanti."
+    :(voto>=18?"Ci siamo quasi. Riascolta le sezioni delle "+deboli+" domande incerte, poi rifai l'esame."
+    :"Non ancora. Questa lezione va riascoltata per intero prima di passare alla prossima."));
+  p("step","Voto: "+voto+" su 30");
+  p("qa",verdetto);
+  if(deboli)p("note",deboli+(deboli===1?" domanda e finita":" domande sono finite")+" nel ripasso di domani mattina.");
+  var v=esameVoti();
+  var d=new Date();
+  v[S.key]={voto:voto,quando:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2),titolo:S.title};
+  lsSet("lettore:voti",v);
+  var c=document.createElement("div");c.className="chips";c.style.marginTop="10px";
+  c.appendChild(chip("Rifai l'esame",function(){ESA.on=true;ESA.i=0;ESA.punti=[];ESA.mostra=false;esameRender()},true));
+  c.appendChild(chip("Chiudi",function(){ESA.on=false;esameRender()}));
+  out.appendChild(c);
+  if(NEU.on)voceDire("Voto "+voto+" su trenta. "+verdetto,function(){});
 }
 function fillVoices(){
   var iu=$("inUso");
@@ -2268,12 +2385,12 @@ $("prog").addEventListener("click",function(e){
 $("tabs").addEventListener("click",function(e){
   var b=e.target.closest(".tab");if(!b)return;
   [].forEach.call(this.children,function(c){c.classList.remove("on")});
-  ["lib","idx","bm","srs","tutor","rev","find","voice","study","stats"].forEach(function(k){$("p-"+k).classList.add("hide")});
+  ["lib","idx","bm","srs","rev","find","voice","study","stats"].forEach(function(k){$("p-"+k).classList.add("hide")});
   b.classList.add("on");$("p-"+b.dataset.p).classList.remove("hide");
   $("sideBody").scrollTop=0;
   if(b.dataset.p==="stats")renderStats();
   if(b.dataset.p==="lib")libRender();
-  if(b.dataset.p==="srs")srsRender();
+  if(b.dataset.p==="srs"){esameRender();srsRender()}
   if(b.dataset.p==="bm")renderBm();
   if(b.dataset.p==="voice")renderDiag();
   if(b.dataset.p==="find")$("q").focus();
@@ -2301,10 +2418,6 @@ $("pitch").onchange=function(){if(S.playing)start()};
 function pickChip(box,attr,val){
   [].forEach.call($(box).children,function(c){c.classList.toggle("on",parseFloat(c.dataset[attr])===val)});
 }
-$("exprChips").addEventListener("click",function(e){
-  var b=e.target.closest(".chip");if(!b)return;
-  modoManuale();S.expr=parseFloat(b.dataset.e);pickChip("exprChips","e",S.expr);savePrefs();if(S.playing)start();
-});
 $("ctxChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip");if(!b)return;
   ctxApply(b.dataset.c);
@@ -2433,12 +2546,8 @@ $("examDate").onchange=function(){
   renderPlan();
   toast(v?"Piano aggiornato":"Data rimossa",null);
 };
-$("voceBtn").onclick=function(){VOCE.on?voceFine(true):voceStart()};
 $("srsGen").onclick=srsFromMarks;
 $("srsAll").onclick=function(){srsRender(true)};
-$("quizBtn").onclick=function(){if(!SMP){$("tutorOut").textContent="Il tutor non e disponibile in questa vista: apri la pagina a tutto schermo.";return}startQuiz()};
-$("glosBtn").onclick=function(){if(!SMP){$("tutorOut").textContent="Il tutor non e disponibile in questa vista.";return}glossario()};
-$("explBtn").onclick=function(){if(!SMP){$("tutorOut").textContent="Il tutor non e disponibile in questa vista.";return}spiega()};
 $("diagCopy").onclick=function(){
   var self=this;
   if(!navigator.clipboard){self.textContent="Copia non disponibile";return}
@@ -2552,7 +2661,7 @@ if(p){
   if(p.rate){S.rate=p.rate;$("rate").value=p.rate;$("rateV").textContent=p.rate.toFixed(2)+"×"}
   if(p.pitch){S.pitch=p.pitch;$("pitch").value=p.pitch;$("pitchV").textContent=p.pitch.toFixed(2)}
   if(typeof p.gap==="number"){S.gap=p.gap;pickChip("gapChips","g",p.gap)}
-  if(typeof p.expr==="number"){S.expr=p.expr;pickChip("exprChips","e",p.expr)}
+  S.expr=1;
   if(p.size){document.documentElement.style.setProperty("--rsize",p.size.trim());
     [].forEach.call($("sizes").children,function(c){c.classList.toggle("on",c.dataset.s+"px"===p.size.trim())})}
   if(p.follow===false){S.follow=false;$("scrollChip").classList.remove("on")}
