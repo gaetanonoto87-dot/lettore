@@ -1,5 +1,5 @@
 /* Lettore di studio: cache dell'applicazione, cosi funziona anche senza rete */
-const VER = "lettore-v3";
+const VER = "lettore-1.4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
 self.addEventListener("install", (e) => {
@@ -36,3 +36,5 @@ self.addEventListener("fetch", (e) => {
     }).catch(() => hit))
   );
 });
+
+self.addEventListener("message", (e) => { if (e.data === "subito") self.skipWaiting(); });

@@ -40,6 +40,11 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 </style>
 <header class="top" id="top"><div class="wrap">
   <h1>Lettore di studio</h1>
+  <div id="verLine" class="note" style="margin-top:4px"></div>
+  <div id="updBar" class="card hide" style="margin-top:12px;padding:11px 13px;display:flex;gap:10px;align-items:center;font-size:.85rem">
+    <span style="flex:1 1 auto">C'e una versione nuova.</span>
+    <button class="btn primary" id="updGo" style="padding:7px 14px;font-size:.82rem">Aggiorna</button>
+  </div>
   <p>Carica una dispensa o un capitolo: la pagina lo legge ad alta voce, scorre da sola, salta indici e parti di servizio e tiene da parte quello che vuoi ripassare.</p>
 </div></header>
 
@@ -407,6 +412,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth=window.speechSynthesis;
+var APPVER="1.4",APPDATA="13 dicembre 2026";
 var CT=null,DB=null,UID=null,LIB=false,pushT=null;
 var ARTIFACT_URL="https://claude.ai/artifact/3i6pozK9GKcZChCMFoHK6u";
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -2053,6 +2059,7 @@ function diagText(){
     "Sintesi vocale: "+("speechSynthesis" in window?"presente":"assente"),
     "Voce di Claude: "+(CT?"disponibile":"non disponibile qui"),
     "Voce neurale propria: "+(NEU.key?("chiave presente, "+NEU.prov+" "+(NEU.prov==="azure"?NEU.reg+" ":"")+NEU.voice+", "+(NEU.on?"attiva":"non attiva")):"nessuna chiave")+(NEU.err?(" \u00b7 ultimo errore: "+NEU.err):""),
+    "Versione: "+APPVER+" ("+APPDATA+")",
     "Pagina: "+(location.protocol==="file:"?"file scaricato":"online"),
     "Tutor: "+(SMP?"attivo":"non disponibile qui"),
     "Microfono: "+(DICT?"disponibile":"non disponibile qui"),
@@ -2505,6 +2512,7 @@ if(!("speechSynthesis" in window))setStatus("Questo browser non ha la sintesi vo
   $("instCard").classList.remove("hide");
   $("instNo").onclick=function(){lsSet("lettore:noinst",1);$("instCard").classList.add("hide")};
 })();
+(function(){var v=$("verLine");if(v)v.textContent="Versione "+APPVER+" \u00b7 "+APPDATA})();
 neuLoad();fillVoices();loadClaudeVoice();loadSample();loadDict();libRender();srsBadge();libInit();
 setTimeout(function(){if(!LIB)libRender()},7000);
 if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=fillVoices;
@@ -2539,7 +2547,31 @@ setTimeout(function(){if(inApp()&&!S.audioOk&&!$("bar").classList.contains("hide
 })();
 if("serviceWorker" in navigator){
   window.addEventListener("load",function(){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      function avvisa(){
+        var b=document.getElementById("updBar");
+        if(b)b.classList.remove("hide");
+      }
+      var go=document.getElementById("updGo");
+      if(go)go.onclick=function(){
+        if(reg.waiting)try{reg.waiting.postMessage("subito")}catch(e){}
+        location.reload();
+      };
+      if(reg.waiting&&navigator.serviceWorker.controller)avvisa();
+      reg.addEventListener("updatefound",function(){
+        var nuovo=reg.installing;
+        if(!nuovo)return;
+        nuovo.addEventListener("statechange",function(){
+          if(nuovo.state==="installed"&&navigator.serviceWorker.controller)avvisa();
+        });
+      });
+      /* controlla all'apertura, quando si torna all'app e ogni ora */
+      try{reg.update()}catch(e){}
+      document.addEventListener("visibilitychange",function(){
+        if(!document.hidden){try{reg.update()}catch(e){}}
+      });
+      setInterval(function(){try{reg.update()}catch(e){}},3600000);
+    }).catch(function(){});
   });
 }
 </script>
