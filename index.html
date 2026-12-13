@@ -243,12 +243,6 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     <ul class="lst" id="findList"></ul>
   </div>
   <div class="card sheet hide" id="p-voice">
-    <div class="fld"><label>Modalita di lettura <b id="modoV">personale</b></label>
-      <div class="chips" id="modoChips" style="margin-bottom:0">
-        <button class="chip" data-m="studio">Studio</button><button class="chip" data-m="lavoro">Lavoro</button>
-        <button class="chip" data-m="notizie">Notizie</button><button class="chip" data-m="romanzo">Romanzo</button>
-      </div>
-    </div>
     <div class="fld"><label>Dove stai ascoltando</label>
       <div class="chips" id="ctxChips" style="margin-bottom:0">
         <button class="chip" data-c="scrivania">Scrivania</button><button class="chip" data-c="letto">Letto</button>
@@ -269,13 +263,16 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
       <div id="pipBar" style="display:none;height:6px;border-radius:4px;background:var(--sink);margin-top:10px;overflow:hidden"><div id="pipFill" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
       <div id="pipMsg" class="note"></div>
     </div>
-    <div class="fld"><label for="rate">Velocita <b id="rateV">1.00&times;</b></label><input type="range" id="rate" min="0.5" max="2" step="0.05" value="1"></div>
+    <div class="fld"><label>Velocita</label>
+      <div class="chips" id="rateChips" style="margin-bottom:0">
+        <button class="chip" data-r="0.75">0,75&times;</button><button class="chip on" data-r="1">1&times;</button><button class="chip" data-r="1.5">1,5&times;</button><button class="chip" data-r="2">2&times;</button>
+      </div>
+    </div>
     <div class="fld"><label>Pausa tra le frasi</label>
       <div class="chips" id="gapChips" style="margin-bottom:0">
         <button class="chip on" data-g="0.5">0,5 s</button><button class="chip" data-g="1">1 s</button><button class="chip" data-g="1.5">1,5 s</button>
       </div>
     </div>
-    <div class="fld"><label for="pitch">Tono <b id="pitchV">1.00</b></label><input type="range" id="pitch" min="0.6" max="1.4" step="0.05" value="1"></div>
     <div class="chips">
       <button class="chip" id="testChip">Prova la voce</button>
       <button class="chip on" id="unitsChip">Sciogli unita e sigle</button>
@@ -414,7 +411,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="1.8",APPDATA="14 dicembre 2026";
+var APPVER="1.9",APPDATA="14 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -435,7 +432,7 @@ function saveBm(){if(S.key)lsSet("lettore:bm:"+S.key,S.bm);libPush()}
 function savePrefs(){lsSet("lettore:prefs",{rate:S.rate,pitch:S.pitch,gap:S.gap,expr:S.expr,
 size:(document.documentElement.style.getPropertyValue("--rsize")||"19px"),
   follow:S.follow,units:S.units,stripNotes:S.stripNotes,skipOn:S.skipOn,hlOn:S.hlOn,tapMark:S.tapMark,
-  repeat:S.repeat,recall:S.recall,modo:S.modo,voiceChosen:S.voiceChosen})}
+  repeat:S.repeat,recall:S.recall,voiceChosen:S.voiceChosen})}
 function today(){return new Date().toISOString().slice(0,10)}
 function addTime(sec){var k="lettore:stats:"+today(),d=lsGet(k)||{sec:0,paras:0};d.sec+=sec;lsSet(k,d)}
 function addPara(){var k="lettore:stats:"+today(),d=lsGet(k)||{sec:0,paras:0};d.paras++;lsSet(k,d)}
@@ -904,7 +901,7 @@ function speak(){
   if(S.sleepUntil&&Date.now()>S.sleepUntil){S.sleepUntil=0;$("sleep").value="0";$("sleepV").textContent="spento";stop();return}
   var pr=prosody(S.idx),it=S.items[S.idx];
   S.lastStart=Date.now();
-  if(NEU.on){neuParla(it,pr);return}
+  if(NEU.on){blkParla();return}
   S.playing=false;icon();clearTick();
   mancaVoce();
 }
@@ -974,6 +971,7 @@ function watchdog(){
     if(!S.playing)return;
     if(!$("recall").classList.contains("hide"))return;
     if(S.timer||S.busy)return;
+    if(NEU.on){var pe=$("player");if(pe&&!pe.paused)return;blkParla();return}
     if(synth.speaking||synth.pending)return;
     if(Date.now()-S.lastStart<2500+S.gap*1000)return;
     speak();
@@ -988,9 +986,9 @@ function start(){
   else{speak()}
   watchdog();codaRiempi();
 }
-function stop(){S.playing=false;S.busy=false;clearTimeout(S.timer);S.timer=null;try{$("player").pause()}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
+function stop(){S.playing=false;S.busy=false;BLK.primo=false;clearTimeout(S.timer);S.timer=null;try{$("player").pause();$("player").ontimeupdate=null}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
 function icon(){$("play").innerHTML=S.playing?"&#10073;&#10073;":"&#9654;"}
-function jump(i){
+function jump(i){BLK.pronto=null;
   i=Math.max(0,Math.min(i,S.items.length-1));
   var it=S.items[i];
   if(it&&!playable(i)){it.force=true;toast("Leggo anche questa parte",null)}
@@ -1434,7 +1432,7 @@ function pipWav(pcm,sr){
   for(var i=0,q=44;i<n;i++,q+=2){var v=pcm[i];d.setInt16(q,v>=1?32767:(v<=-1?-32768:(v*32768)|0),true)}
   return new Blob([d.buffer],{type:"audio/wav"});
 }
-function pipSintesi(testo,rate,pausa){
+function pipPcm(testo,rate){
   var t0=Date.now();
   return pipSessione().then(function(ses){
     var ort=window.ort,c=PIP.cfg||{},inf=c.inference||{},
@@ -1460,13 +1458,20 @@ function pipSintesi(testo,rate,pausa){
         });
       },Promise.resolve()).then(function(){
         if(!tot)throw {code:"nessun suono"};
-        var coda=Math.round(Math.max(0,Math.min(3,pausa||0))*sr);
-        var all=new Float32Array(tot+coda),o=0;
+        var all=new Float32Array(tot),o=0;
         pezzi.forEach(function(x){all.set(x,o);o+=x.length});
         PIP.ms=Date.now()-t0;PIP.sec=tot/sr;
-        return pipWav(all,sr);
+        return {pcm:all,sr:sr};
       });
     });
+  });
+}
+function pipSintesi(testo,rate,pausa){
+  return pipPcm(testo,rate).then(function(r){
+    var coda=Math.round(Math.max(0,Math.min(3,pausa||0))*r.sr);
+    if(!coda)return pipWav(r.pcm,r.sr);
+    var all=new Float32Array(r.pcm.length+coda);all.set(r.pcm,0);
+    return pipWav(all,r.sr);
   });
 }
 function pipStato(){
@@ -1555,6 +1560,106 @@ function mediaInfo(){
     navigator.mediaSession.setActionHandler("previoustrack",function(){var pr=prevIdx(S.idx);jump(pr<0?S.idx:pr)});
   }catch(e){}
 }
+/* ---------- lettura a blocchi: un solo file audio lungo, cosi il telefono non deve calcolare nulla mentre suona ---------- */
+var BLK={tempi:[],pronto:null,corso:null,primo:false};
+function blkConfine(){
+  /* se qualcosa deve interrompere a fine sezione, il blocco si ferma li */
+  return CTX.dove==="letto"||(S.repeat&&!S.review)||(!!S.recall&&!S.review);
+}
+function blkCostruisci(i0,lim){
+  var pezzi=[],tempi=[],tot=0,sr=22050,idx=i0,conf=blkConfine(),giri=0;
+  lim=lim||(conf?30:60);
+  function uno(){
+    if(idx>=S.items.length||giri>80)return Promise.resolve();
+    if(tot/sr>=lim)return Promise.resolve();
+    giri++;
+    if(!playable(idx)){var sa=nextIdx(idx);if(sa<=idx)return Promise.resolve();idx=sa;return uno()}
+    var it=S.items[idx],pr=prosody(idx),qui=idx;
+    return pipPcm(it.speak||it.text,pr.rate*(it.slow?0.92:1)).then(function(r){
+      sr=r.sr;
+      tempi.push({i:qui,t:tot/sr,fine:!!it.last});
+      pezzi.push(r.pcm);tot+=r.pcm.length;
+      var sil=Math.round(Math.max(0.12,pr.pause)*sr);
+      pezzi.push(new Float32Array(sil));tot+=sil;
+      var sa2=nextIdx(qui);
+      idx=sa2<=qui?S.items.length:sa2;
+      if(conf&&it.last)return;
+      return uno();
+    });
+  }
+  return uno().then(function(){
+    if(!tempi.length)return null;
+    var all=new Float32Array(tot),o=0;
+    pezzi.forEach(function(x){all.set(x,o);o+=x.length});
+    return {blob:pipWav(all,sr),tempi:tempi,fine:idx,ultimo:tempi[tempi.length-1]};
+  });
+}
+function blkPrepara(i0){
+  if(i0>=S.items.length){BLK.pronto=null;return}
+  var pr={i0:i0,p:blkCostruisci(i0)};
+  pr.p.catch(function(){if(BLK.pronto===pr)BLK.pronto=null});
+  BLK.pronto=pr;
+}
+function blkParla(){
+  if(!S.playing)return;
+  S.busy=true;S.lastStart=Date.now();
+  var i0=S.idx;
+  var pronto=BLK.pronto&&BLK.pronto.i0===i0;
+  var p=pronto?BLK.pronto.p:blkCostruisci(i0,BLK.primo?null:12);
+  BLK.primo=true;
+  if(BLK.pronto&&BLK.pronto.i0===i0)BLK.pronto=null;
+  p.then(function(b){
+    if(!b){S.busy=false;stop();return}
+    if(!S.playing){S.busy=false;return}
+    BLK.corso=b;BLK.tempi=b.tempi;
+    var el=$("player");
+    if(el.src&&el.src.indexOf("blob:")===0)try{URL.revokeObjectURL(el.src)}catch(e){}
+    el.src=URL.createObjectURL(b.blob);
+    el.ontimeupdate=function(){
+      var t=el.currentTime,k=0,n;
+      for(n=0;n<BLK.tempi.length;n++)if(BLK.tempi[n].t<=t+0.03)k=n;else break;
+      var nuovo=BLK.tempi[k].i;
+      if(nuovo!==S.idx&&S.playing){S.idx=nuovo;mark();saveSpot();}
+    };
+    el.onended=function(){
+      el.ontimeupdate=null;S.busy=false;
+      if(S.playing)blkFine(b);
+    };
+    el.onerror=function(){S.busy=false;neuErrore({code:"audio"})};
+    S.audioOk=true;hideNoAudio();mediaInfo();
+    var pl=el.play();
+    if(pl&&pl.catch)pl.catch(function(){S.busy=false;neuErrore({code:"blocco audio"})});
+    blkPrepara(b.fine);   /* il prossimo e gia pronto quando serve */
+  }).catch(function(e){S.busy=false;neuErrore(e)});
+}
+function blkFine(b){
+  /* i paragrafi chiusi dentro il blocco contano nelle statistiche */
+  var chiusi=b.tempi.filter(function(x){return x.fine}).length;
+  for(var q=0;q<chiusi;q++)addPara();
+  S.paraDone+=chiusi;
+  var ult=S.items[b.ultimo.i];
+  S.idx=b.fine;
+  if(S.idx>=S.items.length){stop();S.idx=firstPlayable();mark();return}
+  mark();saveSpot();
+  if(ult&&ult.last&&!S.review){
+    if(S.repeat&&!S.repeated[ult.para]){
+      S.repeated[ult.para]=true;
+      var st=S.paraStart[ult.para];
+      for(var k=st;k<S.items.length&&S.items[k].para===ult.para;k++)S.items[k].slow=true;
+      S.idx=st;mark();BLK.pronto=null;blkParla();return;
+    }
+    for(var k2=S.paraStart[ult.para];k2<S.items.length&&S.items[k2].para===ult.para;k2++)S.items[k2].slow=false;
+    if(S.recall){
+      S.recallCount+=chiusi;
+      if(S.recallCount%S.recall===0){askRecall(ult.para);return}
+    }
+    if(CTX.dove==="letto"){
+      codaMattino(ult.para);
+      S.playing=false;S.busy=false;icon();clearTick();nottePausa();return;
+    }
+  }
+  blkParla();
+}
 function neuParla(it,pr){
   var el=$("player"),rate=pr.rate*(it.slow?0.92:1);
   S.busy=true;
@@ -1583,42 +1688,7 @@ function neuErrore(e){
 }
 
 /* ---------- modalita di lettura ---------- */
-var MODI={
-  studio:{rate:0.95,expr:1,gap:1,recall:3,skipOn:true,repeat:false,
-    nota:"Lenta, pause ampie, richiamo attivo ogni tre paragrafi: per imparare, non per finire."},
-  lavoro:{rate:1.25,expr:0.4,gap:0.5,recall:0,skipOn:true,repeat:false,
-    nota:"Spedita e asciutta, senza interruzioni: per sbrigare documenti gia noti."},
-  notizie:{rate:1.15,expr:1,gap:0.5,recall:0,skipOn:true,repeat:false,
-    nota:"Ritmo da radiogiornale: scorrevole, salta note e apparati."},
-  romanzo:{rate:1,expr:1.7,gap:1,recall:0,skipOn:false,repeat:false,
-    nota:"Espressiva, respiro lungo, legge tutto: per ascoltare, non per studiare."}
-};
-function setModo(m,silent){
-  var v=MODI[m];
-  S.modo=v?m:null;
-  if(v){
-    S.rate=v.rate;S.expr=1;S.gap=v.gap;S.recall=v.recall;S.skipOn=v.skipOn;S.repeat=v.repeat;
-    $("rate").value=S.rate;$("rateV").textContent=S.rate.toFixed(2)+"\u00d7";
-    pickChip("gapChips","g",S.gap);
-    $("recallEvery").value=String(S.recall);
-    $("recallV").textContent=S.recall?("ogni "+S.recall+(S.recall===1?" paragrafo":" paragrafi")):"spento";
-    $("skipChip").classList.toggle("on",S.skipOn);
-    $("repeatChip").classList.toggle("on",S.repeat);
-    if(!playable(S.idx))S.idx=firstPlayable();
-    mark();
-  }
-  [].forEach.call($("modoChips").children,function(c){c.classList.toggle("on",c.dataset.m===S.modo)});
-  $("modoV").textContent=S.modo||"personale";
-  savePrefs();
-  if(v&&!silent){toast(v.nota,null);if(S.playing)start()}
-}
-function modoManuale(){
-  if(!S.modo)return;
-  S.modo=null;
-  [].forEach.call($("modoChips").children,function(c){c.classList.remove("on")});
-  $("modoV").textContent="personale";
-}
-
+function modoManuale(){}
 /* ---------- piano d'esame ---------- */
 function examGet(){
   var r=llGet().filter(function(x){return x.key===S.key})[0];
@@ -2126,9 +2196,9 @@ function ctxApply(dove,avvio){
   if(!avvio&&CTX.dove==="scrivania"){CTX.rate0=S.rate;CTX.gap0=S.gap}
   CTX.dove=dove;lsSet("lettore:ctx",{dove:dove});
   var r=CTX.rate0,g=CTX.gap0;
-  if(dove==="letto"){r=Math.min(r,0.92);g=Math.max(g,1.5)}
+  if(dove==="letto"){r=r>=1.5?1:0.75;g=Math.max(g,1.5)}
   S.rate=r;S.gap=g;
-  try{$("rate").value=String(r);$("rateV").textContent=r.toFixed(2)+"\u00d7"}catch(e){}
+  try{pickChip("rateChips","r",r)}catch(e){}
   try{pickChip("gapChips","g",g)}catch(e){}
   try{$("player").volume=dove==="letto"?0.55:1}catch(e){}
   document.body.classList.toggle("notte",dove==="letto");
@@ -2138,6 +2208,7 @@ function ctxApply(dove,avvio){
       ? "Si ferma a ogni sezione e aspetta un tocco, cosi se ti addormenti sai dove sei arrivato. Quello che confermi entra nel ripasso di domani mattina."
       : "Tutto attivo: evidenziazioni, schede e quiz scritto. E la modalita da tenere anche in auto.";
   }catch(e){}
+  BLK.pronto=null;
   if(!avvio){savePrefs();if(S.playing)start()}
   renderDiag();
 }
@@ -2411,10 +2482,11 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape"&&$("side").classList.contains("open"))openSide(false);
 });
 
-$("rate").oninput=function(){modoManuale();S.rate=parseFloat(this.value);$("rateV").textContent=S.rate.toFixed(2)+"×";mark();savePrefs()};
-$("rate").onchange=function(){if(S.playing)start()};
-$("pitch").oninput=function(){S.pitch=parseFloat(this.value);$("pitchV").textContent=S.pitch.toFixed(2);savePrefs()};
-$("pitch").onchange=function(){if(S.playing)start()};
+$("rateChips").addEventListener("click",function(e){
+  var b=e.target.closest(".chip");if(!b)return;
+  modoManuale();S.rate=parseFloat(b.dataset.r);pickChip("rateChips","r",S.rate);
+  CTX.rate0=S.rate;mark();savePrefs();if(S.playing){BLK.pronto=null;start()}
+});
 function pickChip(box,attr,val){
   [].forEach.call($(box).children,function(c){c.classList.toggle("on",parseFloat(c.dataset[attr])===val)});
 }
@@ -2536,10 +2608,6 @@ $("pipTest").onclick=function(){
     $("pipMsg").textContent="Prova non riuscita ("+((e&&e.code)||"errore")+"). "+pipSpiega(e);
   });
 };
-$("modoChips").addEventListener("click",function(e){
-  var b=e.target.closest(".chip");if(!b)return;
-  setModo(b.dataset.m===S.modo?null:b.dataset.m);
-});
 $("examDate").onchange=function(){
   var v=this.value;
   examSet(v?new Date(v+"T12:00:00").getTime():0);
@@ -2657,9 +2725,7 @@ if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=fillVoices;
 var p=lsGet("lettore:prefs");
 if(p){
   if(p.voiceChosen)S.voiceChosen=true;
-  if(p.modo&&MODI[p.modo])setModo(p.modo,true);
-  if(p.rate){S.rate=p.rate;$("rate").value=p.rate;$("rateV").textContent=p.rate.toFixed(2)+"×"}
-  if(p.pitch){S.pitch=p.pitch;$("pitch").value=p.pitch;$("pitchV").textContent=p.pitch.toFixed(2)}
+  if(p.rate){S.rate=[0.75,1,1.5,2].indexOf(p.rate)>=0?p.rate:1;pickChip("rateChips","r",S.rate)}
   if(typeof p.gap==="number"){S.gap=p.gap;pickChip("gapChips","g",p.gap)}
   S.expr=1;
   if(p.size){document.documentElement.style.setProperty("--rsize",p.size.trim());
