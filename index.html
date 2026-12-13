@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lettore di studio</title>
 <meta name="claude:search" content="Lettore vocale per studiare: si carica un PDF, un DOCX o un testo e la pagina lo legge ad alta voce seguendo la frase in corso con lo scorrimento automatico. Riconosce e salta indici, intestazioni ricorrenti, numeri di pagina, didascalie e bibliografia. Prosodia frase per frase, evidenziatore col dito, ripasso dei passaggi segnati, richiamo attivo, ricerca, timer e statistiche. Simile a un audiolibro fatto in casa per dispense e appunti.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#b8822a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lettore">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <style>
@@ -2429,6 +2436,11 @@ if(last&&last.text){
 }
 setTimeout(function(){if(inApp()&&!S.audioOk&&!$("bar").classList.contains("hide"))showNoAudio("app")},2500);
 })();
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
