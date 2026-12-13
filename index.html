@@ -256,6 +256,11 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
         <button class="chip" data-m="notizie">Notizie</button><button class="chip" data-m="romanzo">Romanzo</button>
       </div>
     </div>
+    <div class="fld"><label>Dove stai ascoltando</label>
+      <div class="chips" id="ctxChips" style="margin-bottom:0">
+        <button class="chip" data-c="scrivania">Scrivania</button><button class="chip" data-c="auto">Auto</button><button class="chip" data-c="letto">Letto</button>
+      </div>
+      <div id="ctxNote" class="note"></div></div>
     <div class="fld"><label>Voce</label>
       <div id="inUso" class="note"></div></div>
     <div id="pipBox" style="margin-bottom:12px">
@@ -345,6 +350,10 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 #counter{font-size:.76rem;color:var(--muted);margin-left:auto;text-align:right;line-height:1.25;flex:0 0 auto;white-space:nowrap}
 <style>
 #bar{flex:0 0 auto;position:relative;transition:margin-left .22s ease;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:11}
+#tapGo{margin:12px 0}
+#tapGoBtn{width:100%;padding:22px 16px;font-size:1.05rem;border-radius:14px;border:1px solid var(--hl-line);background:var(--hl);color:inherit;cursor:pointer}
+body.notte{filter:brightness(.6) saturate(.85)}
+body.auto #tapGoBtn,body.auto .bar button{min-height:56px}
 #noaudio{font-size:.81rem;line-height:1.45;background:var(--hl);border:1px solid var(--hl-line);border-radius:12px;padding:10px 12px;margin:10px 0 0;color:#1f2124}
 #noaudio b{display:block;margin-bottom:3px}
 #noaudio a{color:inherit;font-weight:600;word-break:break-all}
@@ -380,6 +389,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
   <div id="prog"><div id="progFill"></div></div>
   <div class="wrap">
     <div id="noaudio" class="hide"></div>
+    <div id="tapGo" class="hide"><button id="tapGoBtn">Continua</button></div>
     <div id="recall" class="hide">
       <span class="q" id="recallQ"></span>
       <div class="row"><button class="btn primary" id="recallGo">Ho ripetuto, continua</button><button class="btn" id="recallBack">Rileggi il paragrafo</button></div>
@@ -408,7 +418,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="1.6",APPDATA="13 dicembre 2026";
+var APPVER="1.7",APPDATA="13 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -523,7 +533,8 @@ function prune(raw){
     var openBefore=!prev||prev.charAt(0)==="\u0002"||/[.!?:]$/.test(prev);
     var looks=cur.length<70&&!/[.!?,;:]$/.test(cur)&&/[A-Za-z\u00c0-\u017f]/.test(cur)&&
       (/^\d+(\.\d+)*[.)]?\s+\S/.test(cur)||cur===cur.toUpperCase()||(cur.split(/\s+/).length<=8&&/^[A-Z\u00c0-\u00dd]/.test(cur)));
-    if(openBefore&&looks&&nxt){sep.push("",cur,"")}else{sep.push(cur)}
+    var seguito=/^[a-z\u00e0-\u00ff(]/.test(nxt);   /* la riga dopo comincia in minuscola: la frase continua */
+    if(openBefore&&looks&&nxt&&!seguito){sep.push("",cur,"")}else{sep.push(cur)}
   }
   return {text:sep.join("\n"),blocks:blocks,dropped:dropped};
 }
@@ -651,20 +662,43 @@ function readPdf(f){
     for(var i=1;i<=pdf.numPages;i++){
       chain=chain.then(function(n){return function(){
         return pdf.getPage(n).then(function(pg){return pg.getTextContent()}).then(function(tc){
-          var lines=[],lastY=null,cur="";
+          var righe=[],lastY=null,cur="";
           tc.items.forEach(function(it){
             var y=it.transform[5];
-            if(lastY!==null&&Math.abs(y-lastY)>3){lines.push(cur);cur=""}
+            /* riga nuova solo se c'e davvero del testo in sospeso: altrimenti si creano righe vuote fasulle */
+            if(cur!==""&&lastY!==null&&Math.abs(y-lastY)>1.5){righe.push({t:cur,y:lastY});cur=""}
             cur+=it.str;lastY=y;
-            if(it.hasEOL){lines.push(cur);cur=""}
+            if(it.hasEOL){if(cur!==""){righe.push({t:cur,y:y});cur=""}}
           });
-          if(cur)lines.push(cur);
-          out.push(lines.join("\n"));
+          if(cur!=="")righe.push({t:cur,y:lastY});
+          righe=righe.filter(function(r){return String(r.t).trim()!==""});
+          /* passo fra le righe: la mediana dice l'interlinea, uno scarto piu largo e un capoverso */
+          var salti=[];
+          for(var r=1;r<righe.length;r++){var d=righe[r-1].y-righe[r].y;if(d>0.5)salti.push(d)}
+          salti.sort(function(a,b){return a-b});
+          var passo=salti.length?salti[Math.floor(salti.length/2)]:0;
+          var testo=[];
+          for(var r2=0;r2<righe.length;r2++){
+            var min=/^\s*[a-z\u00e0-\u00ff(]/.test(righe[r2].t);   /* comincia in minuscola: e la riga che continua, non un capoverso */
+            if(r2>0&&passo>0&&!min&&(righe[r2-1].y-righe[r2].y)>passo*1.35)testo.push("");
+            testo.push(righe[r2].t);
+          }
+          out.push(testo.join("\n"));
           setStatus("Estrazione del testo: pagina "+n+" di "+pdf.numPages+"…");
         });
       }}(i));
     }
-    return chain.then(function(){return out.join("\n\n")});
+    return chain.then(function(){
+      /* una frase che scavalca la pagina resta una frase: si separa solo se la pagina chiudeva davvero */
+      var t="";
+      out.forEach(function(pag,n){
+        if(!n){t=pag;return}
+        var fin=t.replace(/\s+$/,"").slice(-1),ini=String(pag).replace(/^\s+/,"").charAt(0);
+        var chiuso=/[.!?:]/.test(fin)&&/[A-Z\u00c0-\u00dd0-9]/.test(ini);
+        t+=(chiuso?"\n\n":"\n")+pag;
+      });
+      return t;
+    });
   });
 }
 function loadFile(f){
@@ -895,6 +929,12 @@ function afterSentence(it,pr){
     }
     S.idx=nextIdx(S.idx);saveSpot();mark();
     if(S.idx>=S.items.length){stop();return}
+    if(done&&CTX.dove==="letto"&&!S.review){
+      codaMattino(it.para);
+      S.playing=false;S.busy=false;clearTimeout(S.timer);S.timer=null;icon();clearTick();
+      nottePausa();
+      return;
+    }
     schedule(Math.max(60,pr.pause*1000));
   }
 }
@@ -919,6 +959,7 @@ function askRecall(para){
       }).catch(function(){});
     }
   }
+  if(CTX.dove==="auto"&&NEU.on)voceDire($("recallQ").textContent,function(){});
   $("recallGo").onclick=function(){$("recall").classList.add("hide");S.idx=nextIdx(S.idx);saveSpot();mark();start()};
   $("recallBack").onclick=function(){$("recall").classList.add("hide");jump(S.paraStart[para]);start()};
 }
@@ -2055,6 +2096,52 @@ function diagText(){
     "Documento: "+(S.items.length?S.items.length+" frasi, "+countPlayable()+" da leggere":"nessuno")].join("\n");
 }
 function renderDiag(){var el=$("diag");if(el)el.innerHTML=esc(diagText()).replace(/\n/g,"<br>")}
+var CTX={dove:"scrivania",rate0:null,gap0:null};
+function ctxLoad(){
+  var v=lsGet("lettore:ctx");
+  if(v&&v.dove)CTX.dove=v.dove;
+  ctxApply(CTX.dove,true);
+}
+function ctxApply(dove,avvio){
+  if(CTX.rate0===null){CTX.rate0=S.rate;CTX.gap0=S.gap}
+  if(!avvio&&CTX.dove==="scrivania"){CTX.rate0=S.rate;CTX.gap0=S.gap}
+  CTX.dove=dove;lsSet("lettore:ctx",{dove:dove});
+  var r=CTX.rate0,g=CTX.gap0;
+  if(dove==="letto"){r=Math.min(r,0.92);g=Math.max(g,1.5)}
+  if(dove==="auto"){g=Math.max(g,1)}
+  S.rate=r;S.gap=g;
+  try{$("rate").value=String(r);$("rateV").textContent=r.toFixed(2)+"\u00d7"}catch(e){}
+  try{pickChip("gapChips","g",g)}catch(e){}
+  try{$("player").volume=dove==="letto"?0.55:1}catch(e){}
+  document.body.classList.toggle("notte",dove==="letto");
+  document.body.classList.toggle("auto",dove==="auto");
+  try{
+    [].forEach.call($("ctxChips").children,function(b){b.classList.toggle("on",b.dataset.c===dove)});
+    $("ctxNote").textContent=dove==="auto"
+      ? "Ripasso di cose gia ascoltate. Pause lunghe, domande dette a voce, niente da guardare."
+      : (dove==="letto"
+        ? "Si ferma a ogni sezione e aspetta un tocco, cosi se ti addormenti sai dove sei arrivato. Quello che confermi entra nel ripasso di domani mattina."
+        : "Tutto attivo: evidenziazioni, schede e quiz scritto.");
+  }catch(e){}
+  if(!avvio){savePrefs();if(S.playing)start()}
+  renderDiag();
+}
+function nottePausa(){
+  var el=$("tapGo");el.classList.remove("hide");
+  $("tapGoBtn").textContent="Continua \u00b7 sezione "+(S.items[S.idx]?(S.items[S.idx].para+1):"")+" di "+S.paraStart.length;
+  try{$("tapGoBtn").focus()}catch(e){}
+}
+function codaMattino(para){
+  var i=S.paraStart[para];
+  if(i==null||!S.items[i])return;
+  var c=clozeFrom(i);
+  if(!c)return;
+  if(srsAdd(c)){
+    var a=srsAll(),ult=a[a.length-1],d=new Date();
+    d.setDate(d.getDate()+1);d.setHours(7,0,0,0);
+    ult.due=d.getTime();srsSave(a);srsBadge();
+  }
+}
 function fillVoices(){
   var iu=$("inUso");
   if(iu)iu.textContent=NEU.on?"Paola, dentro il dispositivo"
@@ -2218,6 +2305,11 @@ $("exprChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip");if(!b)return;
   modoManuale();S.expr=parseFloat(b.dataset.e);pickChip("exprChips","e",S.expr);savePrefs();if(S.playing)start();
 });
+$("ctxChips").addEventListener("click",function(e){
+  var b=e.target.closest(".chip");if(!b)return;
+  ctxApply(b.dataset.c);
+});
+$("tapGoBtn").onclick=function(){$("tapGo").classList.add("hide");start()};
 $("gapChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip");if(!b)return;
   modoManuale();S.gap=parseFloat(b.dataset.g);pickChip("gapChips","g",S.gap);mark();savePrefs();
@@ -2449,7 +2541,7 @@ if(!("speechSynthesis" in window))setStatus("Questo browser non ha la sintesi vo
 (function(){var v=$("verLine");if(v)v.textContent="Versione "+APPVER+" \u00b7 "+APPDATA})();
 try{pipStato()}catch(e){}
 
-neuLoad();fillVoices();loadSample();loadDict();libRender();srsBadge();libInit();
+neuLoad();fillVoices();ctxLoad();loadSample();loadDict();libRender();srsBadge();libInit();
 setTimeout(function(){if(!LIB)libRender()},7000);
 if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=fillVoices;
 [600,1800,3500].forEach(function(ms){setTimeout(fillVoices,ms)});
