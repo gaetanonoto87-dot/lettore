@@ -6,9 +6,12 @@ di ripasso, e pianifica lo studio sulla data d'esame.
 
 Pagina: https://gaetanonoto87-dot.github.io/lettore/
 
-## Voce neurale (opzionale)
+## La voce
 
-Nel pannello Voce, sezione "Voce neurale con chiave propria": si incolla una chiave di Microsoft Azure
-Speech (piano F0, gratuito) o Google Cloud Text-to-Speech. La chiave resta solo nel browser del
-dispositivo. Con la voce neurale attiva la lettura è un vero flusso audio, quindi continua anche a
-schermo spento e compare nei comandi della schermata di blocco.
+Legge con Paola, un modello vocale neurale (Piper, it_IT-paola-medium) che gira dentro il dispositivo:
+nessuna chiave, nessun account, nessun servizio a pagamento.
+
+Al primo avvio, dal pannello Voce, si preme "Scarica la voce": arrivano il modello e le librerie di
+calcolo, circa 90 MB in tutto, meglio sotto rete wi-fi. Restano memorizzati nel browser, quindi da lì
+in poi la lettura funziona anche senza rete. Essendo un flusso audio vero, continua a schermo spento e
+compare nei comandi della schermata di blocco.
