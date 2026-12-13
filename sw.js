@@ -1,5 +1,5 @@
 /* Lettore di studio: cache dell'applicazione, cosi funziona anche senza rete */
-const VER = "lettore-1.4";
+const VER = "lettore-1.5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
 self.addEventListener("install", (e) => {
@@ -23,7 +23,7 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") {
     /* prima la rete, cosi gli aggiornamenti arrivano; senza rete, la copia salvata */
     e.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, {cache: "no-store"}))
         .then((r) => { const copy = r.clone(); caches.open(VER).then((c) => c.put("./index.html", copy)); return r; })
         .catch(() => caches.match("./index.html").then((r) => r || caches.match("./")))
     );
