@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .top p{margin:8px 0 0;color:var(--muted);font-size:.9rem;max-width:50ch}
 </style>
 <header class="top" id="top"><div class="wrap">
-  <h1 class="tit"><svg class="volpe" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a3e"/><stop offset="1" stop-color="#c2701f"/></linearGradient></defs><path d="M13 24 L9.5 7 Q9.2 5.6 10.6 6.2 L25 13.2 Z" fill="url(#gv)"/><path d="M51 24 L54.5 7 Q54.8 5.6 53.4 6.2 L39 13.2 Z" fill="url(#gv)"/><path d="M14.6 21.4 L12.4 10.6 L22 15.4 Z" fill="#7d4512"/><path d="M49.4 21.4 L51.6 10.6 L42 15.4 Z" fill="#7d4512"/><path d="M32 11.5 Q45 13.5 51.5 21.5 Q54 31 47 41 Q40.5 50 32 54.5 Q23.5 50 17 41 Q10 31 12.5 21.5 Q19 13.5 32 11.5 Z" fill="url(#gv)"/><path d="M32 29 Q41 31 45.5 38.5 Q40 49 32 54.5 Q24 49 18.5 38.5 Q23 31 32 29 Z" fill="#f7ecdc"/><ellipse cx="24.4" cy="29.8" rx="3.5" ry="2.9" fill="#2b2320"/><ellipse cx="39.6" cy="29.8" rx="3.5" ry="2.9" fill="#2b2320"/><circle cx="25.6" cy="28.8" r="1" fill="#fff" opacity=".85"/><circle cx="40.8" cy="28.8" r="1" fill="#fff" opacity=".85"/><path d="M29.2 43.6 Q32 41.9 34.8 43.6 Q32 47 29.2 43.6 Z" fill="#2b2320"/><path d="M32 46.6 L32 48.4 M32 48.4 Q29.8 50.4 28 48.8 M32 48.4 Q34.2 50.4 36 48.8" stroke="#2b2320" stroke-width="1.15" stroke-linecap="round" fill="none" opacity=".7"/></svg><span>Lettore di studio</span></h1>
+  <h1 class="tit"><img class="volpe" src="icon-192.png" alt=""><span>Lettore di studio</span></h1>
   <div id="verLine" class="note" style="margin-top:4px"></div>
   <div id="updBar" class="card hide" style="margin-top:12px;padding:11px 13px;display:flex;gap:10px;align-items:center;font-size:.85rem">
     <span style="flex:1 1 auto">C'e una versione nuova.</span>
@@ -262,6 +262,10 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
       <input type="file" id="pipFile" accept=".onnx" class="hide">
       <div id="pipBar" style="display:none;height:6px;border-radius:4px;background:var(--sink);margin-top:10px;overflow:hidden"><div id="pipFill" style="height:100%;width:0;background:var(--accent);transition:width .2s"></div></div>
       <div id="pipMsg" class="note"></div>
+      <div class="chips" style="margin-top:12px">
+        <button class="chip" id="preBtn">Prepara tutta la lezione</button>
+      </div>
+      <div id="preMsg" class="note">Genera in anticipo l&apos;audio dell&apos;intera lezione e lo tiene nel telefono: da li in poi la lettura non ha piu bisogno di calcolare, quindi regge schermo bloccato e tasca. Occupa qualche decina di megabyte e richiede qualche minuto.</div>
     </div>
     <div class="fld"><label>Velocita</label>
       <div class="chips" id="rateChips" style="margin-bottom:0">
@@ -335,7 +339,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 #counter{font-size:.76rem;color:var(--muted);margin-left:auto;text-align:right;line-height:1.25;flex:0 0 auto;white-space:nowrap}
 <style>
 #bar{flex:0 0 auto;position:relative;transition:margin-left .22s ease;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:11}
-.volpe{width:34px;height:34px;flex:0 0 auto;vertical-align:middle}
+.volpe{width:34px;height:34px;flex:0 0 auto;vertical-align:middle;border-radius:9px}
 h1.tit{display:flex;align-items:center;gap:10px}
 #tapGoBtn .volpe{width:30px;height:30px;margin-right:9px}
 #tapGo{margin:12px 0}
@@ -377,7 +381,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 <div id="bar" class="hide">
   <div class="wrap">
     <div id="noaudio" class="hide"></div>
-    <div id="tapGo" class="hide"><button id="tapGoBtn"><svg class="volpe" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gvn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e09a3e"/><stop offset="1" stop-color="#c2701f"/></linearGradient></defs><path d="M13 24 L9.5 7 Q9.2 5.6 10.6 6.2 L25 13.2 Z" fill="url(#gvn)"/><path d="M51 24 L54.5 7 Q54.8 5.6 53.4 6.2 L39 13.2 Z" fill="url(#gvn)"/><path d="M14.6 21.4 L12.4 10.6 L22 15.4 Z" fill="#7d4512"/><path d="M49.4 21.4 L51.6 10.6 L42 15.4 Z" fill="#7d4512"/><path d="M32 11.5 Q45 13.5 51.5 21.5 Q54 31 47 41 Q40.5 50 32 54.5 Q23.5 50 17 41 Q10 31 12.5 21.5 Q19 13.5 32 11.5 Z" fill="url(#gvn)"/><path d="M32 29 Q41 31 45.5 38.5 Q40 49 32 54.5 Q24 49 18.5 38.5 Q23 31 32 29 Z" fill="#f7ecdc"/><path d="M21 30.2 Q24.4 27.4 27.8 30.2" stroke="#2b2320" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M36.2 30.2 Q39.6 27.4 43 30.2" stroke="#2b2320" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M29.2 43.6 Q32 41.9 34.8 43.6 Q32 47 29.2 43.6 Z" fill="#2b2320"/><path d="M32 46.6 L32 48.4 M32 48.4 Q29.8 50.4 28 48.8 M32 48.4 Q34.2 50.4 36 48.8" stroke="#2b2320" stroke-width="1.15" stroke-linecap="round" fill="none" opacity=".7"/></svg><span id="tapGoTxt">Continua</span></button></div>
+    <div id="tapGo" class="hide"><button id="tapGoBtn"><img class="volpe" src="icon-192.png" alt=""><span id="tapGoTxt">Continua</span></button></div>
     <div id="recall" class="hide">
       <span class="q" id="recallQ"></span>
       <div class="row"><button class="btn primary" id="recallGo">Ho ripetuto, continua</button><button class="btn" id="recallBack">Rileggi il paragrafo</button></div>
@@ -411,7 +415,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="1.9",APPDATA="14 dicembre 2026";
+var APPVER="2.1",APPDATA="14 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -986,9 +990,9 @@ function start(){
   else{speak()}
   watchdog();codaRiempi();
 }
-function stop(){S.playing=false;S.busy=false;BLK.primo=false;clearTimeout(S.timer);S.timer=null;try{$("player").pause();$("player").ontimeupdate=null}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
+function stop(){S.playing=false;S.busy=false;BLK.primo=false;filoSpegni();clearTimeout(S.timer);S.timer=null;try{$("player").pause();$("player").ontimeupdate=null}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
 function icon(){$("play").innerHTML=S.playing?"&#10073;&#10073;":"&#9654;"}
-function jump(i){BLK.pronto=null;
+function jump(i){BLK.pronto=null;BLK.dopo=null;
   i=Math.max(0,Math.min(i,S.items.length-1));
   var it=S.items[i];
   if(it&&!playable(i)){it.force=true;toast("Leggo anche questa parte",null)}
@@ -1547,6 +1551,15 @@ function codaRiempi(){
   }
   passo();
 }
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState!=="visible")return;
+  var el=$("player");
+  if(S.playing&&NEU.on&&el&&el.paused&&!S.busy){
+    blkLog("ripreso al rientro nell'app");
+    var pl=el.play();
+    if(pl&&pl.catch)pl.catch(function(){blkParla()});
+  }
+});
 function mediaInfo(){
   if(!navigator.mediaSession)return;
   try{
@@ -1561,14 +1574,89 @@ function mediaInfo(){
   }catch(e){}
 }
 /* ---------- lettura a blocchi: un solo file audio lungo, cosi il telefono non deve calcolare nulla mentre suona ---------- */
-var BLK={tempi:[],pronto:null,corso:null,primo:false};
+var BLK={tempi:[],pronto:null,dopo:null,corso:null,primo:false,fatt:null,log:[]};
+function blkLog(t){
+  var d=new Date();
+  BLK.log.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+t);
+  if(BLK.log.length>14)BLK.log.shift();
+}
 function blkConfine(){
   /* se qualcosa deve interrompere a fine sezione, il blocco si ferma li */
   return CTX.dove==="letto"||(S.repeat&&!S.review)||(!!S.recall&&!S.review);
 }
+/* ---------- dispensa preparata in anticipo: a schermo bloccato non serve calcolare nulla ---------- */
+var PRE2={lav:false,stop:false};
+function preChiave(i0){return "pre:"+S.key+":"+S.rate+":"+i0}
+function preMappa(){var m=lsGet("lettore:pre:"+S.key);return (m&&m.rate===S.rate&&m.blocchi)?m:null}
+function preTrova(i0){
+  var m=preMappa();if(!m)return null;
+  for(var i=0;i<m.blocchi.length;i++)if(m.blocchi[i].i0===i0)return m.blocchi[i];
+  return null;
+}
 function blkCostruisci(i0,lim){
-  var pezzi=[],tempi=[],tot=0,sr=22050,idx=i0,conf=blkConfine(),giri=0;
-  lim=lim||(conf?30:60);
+  var pre=preTrova(i0);
+  if(!pre)return blkGenera(i0,lim);
+  return cacheGet(preChiave(i0)).then(function(b){
+    if(!b||!b.size)return blkGenera(i0,lim);
+    blkLog("blocco gia pronto dalla dispensa");
+    return {blob:b,tempi:pre.tempi,fine:pre.fine,ultimo:pre.tempi[pre.tempi.length-1]};
+  },function(){return blkGenera(i0,lim)});
+}
+function preStato(t){var e=$("preMsg");if(e)e.textContent=t}
+function prePrepara(){
+  if(PRE2.lav){PRE2.stop=true;return}
+  if(!S.items.length){preStato("Apri prima una lezione.");return}
+  if(!NEU.on){preStato("Serve prima la voce Paola.");return}
+  PRE2.lav=true;PRE2.stop=false;
+  $("preBtn").textContent="Interrompi";
+  var blocchi=[],i0=firstPlayable(),tot=0,t0=Date.now();
+  function passo(){
+    if(PRE2.stop||i0>=S.items.length){chiudi();return}
+    blkGenera(i0,60).then(function(b){
+      if(!b){chiudi();return}
+      cachePut(preChiave(i0),b.blob);
+      blocchi.push({i0:i0,fine:b.fine,tempi:b.tempi});
+      tot+=b.tempi.length;
+      var min=Math.round((Date.now()-t0)/600)/100;
+      preStato("Preparate "+tot+" frasi su "+countPlayable()+" \u00b7 "+min+" minuti di lavoro");
+      lsSet("lettore:pre:"+S.key,{rate:S.rate,blocchi:blocchi});
+      i0=b.fine;
+      setTimeout(passo,0);
+    },function(e){preStato("Mi sono fermato: "+((e&&e.code)||"errore"));chiudi()});
+  }
+  function chiudi(){
+    PRE2.lav=false;$("preBtn").textContent="Prepara tutta la lezione";
+    lsSet("lettore:pre:"+S.key,{rate:S.rate,blocchi:blocchi});
+    if(!PRE2.stop&&i0>=S.items.length)preStato("Lezione pronta: ora si ascolta anche a schermo bloccato senza che il telefono calcoli nulla.");
+    renderDiag();
+  }
+  passo();
+}
+var FILO={el:null,src:null};
+function filoAccendi(){
+  try{
+    if(!FILO.src){
+      var sr=8000,n=sr*2,d=new DataView(new ArrayBuffer(44+n*2));
+      d.setUint32(0,1179011410,true);d.setUint32(4,d.buffer.byteLength-8,true);
+      d.setUint32(8,1163280727,true);d.setUint32(12,544501094,true);
+      d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+      d.setUint32(24,sr,true);d.setUint32(28,sr*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);
+      d.setUint32(36,1635017060,true);d.setUint32(40,n*2,true);
+      for(var i=0;i<n;i++)d.setInt16(44+i*2,(i%2?1:-1),true);   /* quasi silenzio, ma non silenzio */
+      FILO.src=URL.createObjectURL(new Blob([d.buffer],{type:"audio/wav"}));
+    }
+    if(!FILO.el){FILO.el=new Audio(FILO.src);FILO.el.loop=true;FILO.el.volume=0.02}
+    var pl=FILO.el.play();if(pl&&pl.catch)pl.catch(function(){});
+  }catch(e){}
+}
+function filoSpegni(){try{if(FILO.el)FILO.el.pause()}catch(e){}}
+function blkGenera(i0,lim){
+  var pezzi=[],tempi=[],tot=0,sr=22050,idx=i0,conf=blkConfine(),giri=0,t0=Date.now();
+  if(!lim){
+    /* quanto audio il telefono genera in un secondo: il blocco dura quel tanto che basta a prepararne un altro */
+    var f=BLK.fatt||1.6;
+    lim=conf?30:Math.max(40,Math.min(180,Math.round(50*f)));
+  }
   function uno(){
     if(idx>=S.items.length||giri>80)return Promise.resolve();
     if(tot/sr>=lim)return Promise.resolve();
@@ -1591,23 +1679,35 @@ function blkCostruisci(i0,lim){
     if(!tempi.length)return null;
     var all=new Float32Array(tot),o=0;
     pezzi.forEach(function(x){all.set(x,o);o+=x.length});
+    var sec=tot/sr,muro=Math.max(0.3,(Date.now()-t0)/1000),f=sec/muro;
+    BLK.fatt=BLK.fatt?(BLK.fatt*0.6+f*0.4):f;
+    blkLog("blocco pronto: "+Math.round(sec)+"s di audio in "+Math.round(muro)+"s (x"+f.toFixed(1)+")");
     return {blob:pipWav(all,sr),tempi:tempi,fine:idx,ultimo:tempi[tempi.length-1]};
   });
 }
 function blkPrepara(i0){
   if(i0>=S.items.length){BLK.pronto=null;return}
   var pr={i0:i0,p:blkCostruisci(i0)};
-  pr.p.catch(function(){if(BLK.pronto===pr)BLK.pronto=null});
+  pr.p.then(function(b){
+    if(BLK.pronto!==pr||!b)return;
+    /* appena pronto il primo di scorta, si porta avanti anche il secondo */
+    if(!BLK.dopo&&b.fine<S.items.length){
+      var pr2={i0:b.fine,p:blkCostruisci(b.fine)};
+      pr2.p.catch(function(){if(BLK.dopo===pr2)BLK.dopo=null});
+      BLK.dopo=pr2;
+    }
+  },function(){if(BLK.pronto===pr)BLK.pronto=null});
   BLK.pronto=pr;
 }
 function blkParla(){
   if(!S.playing)return;
-  S.busy=true;S.lastStart=Date.now();
+  S.busy=true;S.lastStart=Date.now();filoAccendi();
   var i0=S.idx;
   var pronto=BLK.pronto&&BLK.pronto.i0===i0;
-  var p=pronto?BLK.pronto.p:blkCostruisci(i0,BLK.primo?null:12);
+  var p=pronto?BLK.pronto.p:((BLK.dopo&&BLK.dopo.i0===i0)?BLK.dopo.p:blkCostruisci(i0,BLK.primo?null:12));
+  if(pronto){BLK.pronto=BLK.dopo||null;BLK.dopo=null}
+  else if(BLK.dopo&&BLK.dopo.i0===i0){BLK.dopo=null}
   BLK.primo=true;
-  if(BLK.pronto&&BLK.pronto.i0===i0)BLK.pronto=null;
   p.then(function(b){
     if(!b){S.busy=false;stop();return}
     if(!S.playing){S.busy=false;return}
@@ -1623,12 +1723,15 @@ function blkParla(){
     };
     el.onended=function(){
       el.ontimeupdate=null;S.busy=false;
+      blkLog("blocco finito");
       if(S.playing)blkFine(b);
     };
+    el.onpause=function(){if(S.playing&&!el.ended)blkLog("audio fermato dal sistema")};
     el.onerror=function(){S.busy=false;neuErrore({code:"audio"})};
     S.audioOk=true;hideNoAudio();mediaInfo();
     var pl=el.play();
-    if(pl&&pl.catch)pl.catch(function(){S.busy=false;neuErrore({code:"blocco audio"})});
+    if(pl&&pl.catch)pl.catch(function(){S.busy=false;blkLog("il sistema non ha fatto partire l'audio");neuErrore({code:"blocco audio"})});
+    blkLog("parte un blocco di "+Math.round(b.tempi.length)+" frasi");
     blkPrepara(b.fine);   /* il prossimo e gia pronto quando serve */
   }).catch(function(e){S.busy=false;neuErrore(e)});
 }
@@ -2182,7 +2285,12 @@ function diagText(){
     "Voce in uso: "+(NEU.on?"Paola (Piper)":"nessuna"),
     "Lettura: "+(S.playing?"in corso":"ferma"),
     "Librerie: PDF "+(window.pdfjsLib?"ok":"no")+", Word "+(window.mammoth?"ok":"no"),
-    "Documento: "+(S.items.length?S.items.length+" frasi, "+countPlayable()+" da leggere":"nessuno")].join("\n");
+    "Documento: "+(S.items.length?S.items.length+" frasi, "+countPlayable()+" da leggere":"nessuno"),
+    "Lezione preparata: "+(preMappa()?(preMappa().blocchi.length+" blocchi pronti"):"no"),
+    "Resa della voce: "+(BLK.fatt?("x"+BLK.fatt.toFixed(1)+" rispetto al tempo reale"):"non ancora misurata"),
+    "",
+    "Ultimi avvenimenti della lettura:",
+    (BLK.log.length?BLK.log.join("\n"):"nessuno")].join("\n");
 }
 function renderDiag(){var el=$("diag");if(el)el.innerHTML=esc(diagText()).replace(/\n/g,"<br>")}
 var CTX={dove:"scrivania",rate0:null,gap0:null};
@@ -2208,7 +2316,7 @@ function ctxApply(dove,avvio){
       ? "Si ferma a ogni sezione e aspetta un tocco, cosi se ti addormenti sai dove sei arrivato. Quello che confermi entra nel ripasso di domani mattina."
       : "Tutto attivo: evidenziazioni, schede e quiz scritto. E la modalita da tenere anche in auto.";
   }catch(e){}
-  BLK.pronto=null;
+  BLK.pronto=null;BLK.dopo=null;
   if(!avvio){savePrefs();if(S.playing)start()}
   renderDiag();
 }
@@ -2485,7 +2593,7 @@ document.addEventListener("keydown",function(e){
 $("rateChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip");if(!b)return;
   modoManuale();S.rate=parseFloat(b.dataset.r);pickChip("rateChips","r",S.rate);
-  CTX.rate0=S.rate;mark();savePrefs();if(S.playing){BLK.pronto=null;start()}
+  CTX.rate0=S.rate;mark();try{$("docmeta").textContent=metaText()}catch(e){}savePrefs();if(S.playing){BLK.pronto=null;start()}
 });
 function pickChip(box,attr,val){
   [].forEach.call($(box).children,function(c){c.classList.toggle("on",parseFloat(c.dataset[attr])===val)});
@@ -2573,6 +2681,7 @@ function pipScarica(){
                               function(e){pipFine(false,e)});
 }
 $("pipGet").onclick=function(){pipScarica()};
+$("preBtn").onclick=function(){prePrepara()};
 $("pipMan").onclick=function(){$("pipFile").click()};
 $("pipFile").onchange=function(){
   var f=this.files&&this.files[0];if(!f)return;
