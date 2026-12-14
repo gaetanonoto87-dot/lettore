@@ -284,7 +284,8 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     </div>
     <div id="warn"></div>
     <div id="diag" class="note" style="margin-top:8px"></div>
-    <div class="chips" style="margin-top:9px"><button class="chip" id="diagCopy">Copia la diagnostica</button></div>
+    <div class="chips" style="margin-top:9px"><button class="chip" id="diagCopy">Copia la diagnostica</button><button class="chip" id="updChip">Controlla aggiornamenti</button></div>
+    <div id="updMsg" class="note"></div>
   </div>
   <div class="card sheet hide" id="p-study">
     <div class="fld"><label for="recallEvery">Richiamo attivo <b id="recallV">spento</b></label>
@@ -415,7 +416,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="2.2",APPDATA="14 dicembre 2026";
+var APPVER="2.3",APPDATA="14 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -2685,6 +2686,34 @@ function pipScarica(){
 }
 $("pipGet").onclick=function(){pipScarica()};
 $("preBtn").onclick=function(){prePrepara()};
+$("updChip").onclick=function(){cercaAggiornamenti()};
+function cercaAggiornamenti(){
+  var m=$("updMsg");
+  m.textContent="Controllo\u2026";
+  var passo=Promise.resolve();
+  try{
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)
+      passo=navigator.serviceWorker.getRegistration().then(function(r){return r?r.update().catch(function(){}):null},function(){});
+  }catch(e){}
+  passo.then(function(){
+    return fetch(location.href.split("?")[0].split("#")[0]+"?c="+Date.now(),{cache:"no-store"}).then(function(r){
+      if(!r.ok)throw 0;
+      return r.text();
+    });
+  }).then(function(t){
+    var v=t.match(/APPVER="([^"]+)"/);
+    if(!v){m.textContent="Non riesco a leggere la versione pubblicata.";return}
+    if(v[1]===APPVER){
+      m.textContent="Sei all'ultima versione ("+APPVER+"): non ci sono aggiornamenti.";
+      return;
+    }
+    m.textContent="C'e la versione "+v[1]+". La installo e riapro\u2026";
+    try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage("subito")}catch(e){}
+    setTimeout(function(){location.reload()},1000);
+  }).catch(function(){
+    m.textContent="Controllo non riuscito: senza rete non posso sapere se c'e una versione nuova.";
+  });
+}
 $("pipMan").onclick=function(){$("pipFile").click()};
 $("pipFile").onchange=function(){
   var f=this.files&&this.files[0];if(!f)return;
