@@ -121,10 +121,10 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #reader{padding:14px 0 42vh;font-family:Newsreader,ui-serif,Georgia,serif;font-size:var(--rsize,20px);line-height:1.72}
 #reader p{margin:0 0 1.1em}
 #reader h3{font-family:Inter,sans-serif;font-size:.72em;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);margin:2em 0 .7em}
-.sent{border-radius:6px;cursor:pointer;transition:background .18s ease}
+.sent{border-radius:6px;cursor:pointer;transition:background .18s ease;padding:1px 3px;margin:0 -3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sent:hover{background:var(--accent-soft)}
 .sent.done{color:var(--muted)}
-.sent.cur{background:#ffe08a;box-shadow:0 0 0 1px #e0bb55 inset;color:#15161a}
+.sent.cur{background:#ffe08a;color:#15161a}
 .sent.mk{border-left:3px solid var(--mark);padding-left:5px;margin-left:-8px}
 .sent.bmk::after{content:"\1F516";font-size:.62em;vertical-align:super;margin-left:2px;opacity:.8}
 .sent.hit{outline:2px dashed var(--accent);outline-offset:1px}
@@ -294,8 +294,10 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
       <select id="sleep"><option value="0">Spento</option><option value="10">10 minuti</option><option value="20">20 minuti</option><option value="30">30 minuti</option><option value="45">45 minuti</option><option value="60">60 minuti</option></select></div>
     <div class="chips">
       <button class="chip on" id="skipChip">Salta indici e parti di servizio</button>
+      <button class="chip" id="focusChip">Leggi solo i focus d&apos;esame</button>
       <button class="chip on" id="scrollChip">Segui la lettura</button>
       <button class="chip on" id="penChip">Evidenziatore col puntatore</button>
+      </div><div id="focusNota" class="note"></div><div class="chips">
       <button class="chip" id="tapChip">Tocco = segna la frase</button>
       <button class="chip" id="noreadChip">Non leggere questo paragrafo</button>
       <button class="chip" id="repeatChip">Ripeti ogni paragrafo</button>
@@ -416,11 +418,11 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="2.3",APPDATA="14 dicembre 2026";
+var APPVER="2.6",APPDATA="15 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
-  rate:1,pitch:1,gap:.5,expr:1,voice:null,follow:true,units:true,stripNotes:true,skipOn:true,
+  rate:1,pitch:1,gap:.5,expr:1,voice:null,follow:true,units:true,stripNotes:true,skipOn:true,soloFocus:false,focusCount:0,
   marks:{},hl:{},noread:{},hlOn:true,tapMark:false,modo:null,review:false,repeat:false,recall:0,
   recallCount:0,repeated:{},bm:[],key:null,title:"",rawText:"",words:0,skippedLines:0,
   sleepUntil:0,played:0,tick:null,wd:null,timer:null,busy:false,lastStart:0,audioOk:false,paraDone:0,cvoice:null,noteCount:0};
@@ -437,7 +439,7 @@ function saveBm(){if(S.key)lsSet("lettore:bm:"+S.key,S.bm);libPush()}
 function savePrefs(){lsSet("lettore:prefs",{rate:S.rate,pitch:S.pitch,gap:S.gap,expr:S.expr,
 size:(document.documentElement.style.getPropertyValue("--rsize")||"19px"),
   follow:S.follow,units:S.units,stripNotes:S.stripNotes,skipOn:S.skipOn,hlOn:S.hlOn,tapMark:S.tapMark,
-  repeat:S.repeat,recall:S.recall,voiceChosen:S.voiceChosen})}
+  repeat:S.repeat,recall:S.recall,soloFocus:S.soloFocus,voiceChosen:S.voiceChosen})}
 function today(){return new Date().toISOString().slice(0,10)}
 function addTime(sec){var k="lettore:stats:"+today(),d=lsGet(k)||{sec:0,paras:0};d.sec+=sec;lsSet(k,d)}
 function addPara(){var k="lettore:stats:"+today(),d=lsGet(k)||{sec:0,paras:0};d.paras++;lsSet(k,d)}
@@ -791,6 +793,7 @@ function build(text,title,blocks,dropped){
   setStatus("");
   if(text.length<300000)lsSet("lettore:last",{text:text,title:title,blocks:S.blocks,dropped:S.skippedLines});
   buildIndex();renderMarks();renderBm();llRegister();libSave();libPull();libRender();
+  focusSegna();
   esameTrova();esameRender();srsBadge();
   var spot=lsGet("lettore:spot:"+S.key);
   if(spot&&spot.idx>2&&spot.idx<S.items.length-1){
@@ -817,11 +820,37 @@ function buildIndex(){
 }
 
 /* ---------- che cosa si legge ---------- */
+function focusTitolo(t){
+  return /^\s*focus\s+d\s*['\u2019]?\s*esame\b/i.test(String(t||""))||/^\s*focus\s+di\s+esame\b/i.test(String(t||""));
+}
+function focusSegna(){
+  S.focusCount=0;
+  S.items.forEach(function(it){it.focus=false});
+  if(!S.heads.length)return;
+  for(var h=0;h<S.heads.length;h++){
+    if(!focusTitolo(S.heads[h].text))continue;
+    S.focusCount++;
+    var da=S.heads[h].i,a=(h+1<S.heads.length)?S.heads[h+1].i:S.items.length;
+    for(var k=da;k<a;k++)if(S.items[k])S.items[k].focus=true;
+  }
+  if(!S.focusCount&&S.soloFocus){S.soloFocus=false;try{$("focusChip").classList.remove("on")}catch(e){}}
+  focusNota();
+}
+function focusNota(){
+  var c=$("focusChip");if(!c)return;
+  c.classList.toggle("on",!!S.soloFocus);
+  var n=$("focusNota");if(!n)return;
+  n.textContent=!S.items.length?""
+    :(S.focusCount?(S.focusCount===1?"Questa dispensa ha un capitolo di focus d'esame."
+                                    :"Questa dispensa ha "+S.focusCount+" capitoli di focus d'esame.")
+                  :"In questa dispensa non ho trovato nessun capitolo intitolato focus d'esame.");
+}
 function playable(i){
   var it=S.items[i];
   if(!it)return false;
   if(S.noread[it.para])return false;
   if(it.force)return true;
+  if(S.soloFocus&&!it.focus)return false;
   if(S.skipOn&&it.skip)return false;
   if(S.review&&!S.marks[i])return false;
   return true;
@@ -842,11 +871,18 @@ function estimate(from){
 
 /* ---------- scorrimento ---------- */
 function follow(el){
-  var sc=$("scroll");if(!sc||!el)return;
-  var r=el.getBoundingClientRect(),cr=sc.getBoundingClientRect();
-  var top=sc.scrollTop+(r.top-cr.top)-sc.clientHeight*0.36+r.height/2;
-  try{sc.scrollTo({top:Math.max(0,top),behavior:SOFT?"smooth":"auto"})}
-  catch(e){sc.scrollTop=Math.max(0,top)}
+  if(!el)return;
+  var sc=$("scroll");
+  /* dentro una cornice che si allarga da sola non c'e nulla da scorrere: si chiede alla pagina ospite */
+  if(sc&&sc.scrollHeight>sc.clientHeight+4){
+    var r=el.getBoundingClientRect(),cr=sc.getBoundingClientRect();
+    var top=sc.scrollTop+(r.top-cr.top)-sc.clientHeight*0.36+r.height/2;
+    try{sc.scrollTo({top:Math.max(0,top),behavior:SOFT?"smooth":"auto"})}
+    catch(e){sc.scrollTop=Math.max(0,top)}
+    return;
+  }
+  try{el.scrollIntoView({block:"center",behavior:SOFT?"smooth":"auto"})}
+  catch(e){try{el.scrollIntoView()}catch(x){}}
 }
 
 /* ---------- prosodia ---------- */
@@ -2640,6 +2676,17 @@ $("skipChip").onclick=function(){
   $("docmeta").textContent=metaText();
   if(S.playing)start();
 };
+$("focusChip").onclick=function(){
+  if(!S.focusCount){toast("Questa dispensa non ha capitoli di focus d'esame.");return}
+  S.soloFocus=!S.soloFocus;
+  this.classList.toggle("on",S.soloFocus);
+  savePrefs();focusNota();
+  var p0=firstPlayable();
+  if(!playable(S.idx))S.idx=p0;
+  mark();paintNoread();
+  if(S.playing){BLK.pronto=null;BLK.dopo=null;start()}
+  toast(S.soloFocus?"Leggo solo i focus d'esame":"Leggo tutta la dispensa");
+};
 $("scrollChip").onclick=function(){S.follow=!S.follow;this.classList.toggle("on",S.follow);savePrefs()};
 $("penChip").onclick=function(){S.hlOn=!S.hlOn;this.classList.toggle("on",S.hlOn);savePrefs()};
 $("tapChip").onclick=function(){
@@ -2875,6 +2922,7 @@ if(p){
   if(p.units===false){S.units=false;$("unitsChip").classList.remove("on")}
   if(p.stripNotes===false){S.stripNotes=false;$("notesChip").classList.remove("on")}
   if(p.skipOn===false){S.skipOn=false;$("skipChip").classList.remove("on")}
+  if(p.soloFocus){S.soloFocus=true;$("focusChip").classList.add("on")}
   if(p.hlOn===false){S.hlOn=false;$("penChip").classList.remove("on")}
   if(p.tapMark){S.tapMark=true;$("tapChip").classList.add("on")}
   if(p.repeat){S.repeat=true;$("repeatChip").classList.add("on")}
