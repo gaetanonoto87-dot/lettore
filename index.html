@@ -418,7 +418,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="2.6",APPDATA="15 dicembre 2026";
+var APPVER="2.7",APPDATA="15 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -821,7 +821,13 @@ function buildIndex(){
 
 /* ---------- che cosa si legge ---------- */
 function focusTitolo(t){
-  return /^\s*focus\s+d\s*['\u2019]?\s*esame\b/i.test(String(t||""))||/^\s*focus\s+di\s+esame\b/i.test(String(t||""));
+  /* il titolo puo essere "Capitolo otto: Focus d'esame", non solo "Focus d'esame" */
+  var x=String(t||"");
+  return /focus\s*d\s*['\u2019\u02bc`]?\s*esame/i.test(x)||/focus\s+di\s+esame/i.test(x);
+}
+function capoNuovo(t){
+  /* un capitolo nuovo chiude il focus; un sottotitolo interno no */
+  return /^\s*(capitolo|sezione|lezione|parte|modulo|unit[a\u00e0]|appendice)\b/i.test(String(t||""));
 }
 function focusSegna(){
   S.focusCount=0;
@@ -830,7 +836,12 @@ function focusSegna(){
   for(var h=0;h<S.heads.length;h++){
     if(!focusTitolo(S.heads[h].text))continue;
     S.focusCount++;
-    var da=S.heads[h].i,a=(h+1<S.heads.length)?S.heads[h+1].i:S.items.length;
+    var da=S.heads[h].i,a=S.items.length;
+    for(var g=h+1;g<S.heads.length;g++){
+      var tg=S.heads[g].text;
+      if(focusTitolo(tg)){a=S.heads[g].i;break}          /* un altro focus: questo finisce qui */
+      if(capoNuovo(tg)){a=S.heads[g].i;break}            /* capitolo nuovo: fine del focus */
+    }
     for(var k=da;k<a;k++)if(S.items[k])S.items[k].focus=true;
   }
   if(!S.focusCount&&S.soloFocus){S.soloFocus=false;try{$("focusChip").classList.remove("on")}catch(e){}}
