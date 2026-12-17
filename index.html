@@ -423,7 +423,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="2.8",APPDATA="15 dicembre 2026";
+var APPVER="3.0",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -569,6 +569,24 @@ function tidy(raw,singleIsBreak){
   t=t.replace(/[ ]*\u0002(\d+)[ ]*/g,"\n\n\u0002$1\n\n");
   return t.trim();
 }
+/* parole inglesi d'uso corrente nelle lezioni: scritte come si leggono, solo per la voce */
+var INGLESI=[
+  ["slides","slaids"],["slide","slaid"],["files","fails"],["file","fail"],
+  ["software","softuer"],["hardware","harduer"],["computer","compiuter"],
+  ["e-mail","imeil"],["email","imeil"],["feedback","fidbec"],
+  ["marketing","marketing"],["performance","performans"],["standard","standard"],
+  ["budget","bagget"],["report","report"],["meeting","miting"],
+  ["know-how","nau-hau"],["step","step"],["cash flow","cash flou"],["brainstorming","breinstorming"]
+];
+function inglesi(s){
+  INGLESI.forEach(function(c){
+    if(c[0]===c[1])return;
+    s=s.replace(new RegExp("\\b"+c[0].replace(/[-\/\\^$*+?.()|[\]{}]/g,"\\$&")+"\\b","gi"),function(m){
+      return /^[A-Z]/.test(m)?c[1].charAt(0).toUpperCase()+c[1].slice(1):c[1];
+    });
+  });
+  return s;
+}
 function forSpeech(t){
   var s=" "+t+" ";
   /* 1. note e rimandi, prima che spariscano le parentesi */
@@ -582,6 +600,7 @@ function forSpeech(t){
   s=s.replace(/[*_#~^|\\]/g," ");
   /* l'apostrofo fra due lettere e un apostrofo, non una virgoletta: "l\u2019estimo" non deve diventare "l estimo" */
   s=s.replace(/([A-Za-z\u00C0-\u024F])[\u2019\u2018\u02bc\u00b4`]([A-Za-z\u00C0-\u024F])/g,"$1'$2");
+  s=inglesi(s);
   s=s.replace(/[\u00AB\u00BB\u201C\u201D\u201E\u2018\u2019\u2039\u203A"]/g," ");
   s=s.replace(/[\[\]{}]/g," ");
   s=s.replace(/(\d)\s?[-\u2013\u2014]\s?(\d)/g,"$1 a $2");
@@ -1722,7 +1741,7 @@ var FILO={el:null,src:null};
 function filoAccendi(){
   try{
     if(!FILO.src){
-      var sr=8000,n=sr*2,d=new DataView(new ArrayBuffer(44+n*2));
+      var sr=44100,n=sr*2,d=new DataView(new ArrayBuffer(44+n*2));   /* alla stessa frequenza dell'audio vero: un filo a 8 kHz costringe l'uscita a qualita telefonica */
       d.setUint32(0,1179011410,true);d.setUint32(4,d.buffer.byteLength-8,true);
       d.setUint32(8,1163280727,true);d.setUint32(12,544501094,true);
       d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
@@ -1731,7 +1750,7 @@ function filoAccendi(){
       for(var i=0;i<n;i++)d.setInt16(44+i*2,(i%2?1:-1),true);   /* quasi silenzio, ma non silenzio */
       FILO.src=URL.createObjectURL(new Blob([d.buffer],{type:"audio/wav"}));
     }
-    if(!FILO.el){FILO.el=new Audio(FILO.src);FILO.el.loop=true;FILO.el.volume=0.02}
+    if(!FILO.el){FILO.el=new Audio(FILO.src);FILO.el.loop=true;FILO.el.volume=0.008}
     var pl=FILO.el.play();if(pl&&pl.catch)pl.catch(function(){});
   }catch(e){}
 }
