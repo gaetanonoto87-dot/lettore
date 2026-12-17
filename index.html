@@ -205,7 +205,13 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     <div id="libList2"></div>
     <p class="note" id="libNote2"></p>
   </div>
-  <div class="card sheet hide" id="p-idx"><h4 class="sh">Indice</h4><ul class="lst" id="idxList"></ul></div>
+  <div class="card sheet hide" id="p-idx">
+    <h4 class="sh">Sessioni da un&apos;ora</h4>
+    <ul class="lst" id="sessList"></ul>
+    <p class="note">Un&apos;ora di ascolto nuovo al giorno è già tanto: queste sono le tappe, con quante volte le hai sentite.</p>
+    <h4 class="sh" style="margin-top:14px">Indice</h4>
+    <ul class="lst" id="idxList"></ul>
+  </div>
   <div class="card sheet hide" id="p-find">
     <div class="fld"><label for="q">Cerca nel documento</label><input type="search" id="q" placeholder="parola o frase" autocomplete="off"></div>
     <ul class="lst" id="findList"></ul>
@@ -255,6 +261,7 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     </div>
     <div class="chips">
       <button class="chip" id="testChip">Prova la voce</button>
+      <button class="chip on" id="erreChip" title="Rinforza la erre dentro le parole">Erre marcata</button>
       <button class="chip on" id="unitsChip">Sciogli unita e sigle</button>
       <button class="chip on" id="notesChip">Non pronunciare note e rimandi</button>
     </div>
@@ -433,7 +440,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.6",APPDATA="17 dicembre 2026";
+var APPVER="3.7",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -447,11 +454,19 @@ function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function hash(t){var h=5381,n=Math.min(t.length,4000);for(var i=0;i<n;i++){h=((h<<5)+h+t.charCodeAt(i))|0}return "doc"+Math.abs(h)+"_"+t.length}
 function saveSpot(){if(S.key)lsSet("lettore:spot:"+S.key,{idx:S.idx,t:Date.now()});llTouch();libPush()}
+var PLN=0;
+function salvaPlays(){if(S.key)lsSet("lettore:plays:"+S.key,S.plays||{});PLN=0}
+function ascoltato(i){
+  if(i==null||i<0||!S.items[i])return;
+  if(!S.plays)S.plays={};
+  S.plays[i]=(S.plays[i]||0)+1;
+  if(++PLN>=15)salvaPlays();
+}
 function saveMarks(){if(S.key)lsSet("lettore:marks:"+S.key,S.marks);libPush()}
 function saveHl(){if(S.key)lsSet("lettore:hl:"+S.key,S.hl);libPush()}
 function saveNoread(){if(S.key)lsSet("lettore:noread:"+S.key,S.noread);libPush()}
 function saveBm(){if(S.key)lsSet("lettore:bm:"+S.key,S.bm);libPush()}
-function savePrefs(){lsSet("lettore:prefs",{rate:S.rate,pitch:S.pitch,gap:S.gap,expr:S.expr,
+function savePrefs(){lsSet("lettore:prefs",{erre:S.erre!==false,rate:S.rate,pitch:S.pitch,gap:S.gap,expr:S.expr,
 size:(document.documentElement.style.getPropertyValue("--rsize")||"19px"),
   follow:S.follow,units:S.units,stripNotes:S.stripNotes,skipOn:S.skipOn,hlOn:S.hlOn,tapMark:S.tapMark,
   repeat:S.repeat,recall:S.recall,soloFocus:S.soloFocus,voiceChosen:S.voiceChosen})}
@@ -611,6 +626,7 @@ function forSpeech(t){
   /* l'apostrofo fra due lettere e un apostrofo, non una virgoletta: "l\u2019estimo" non deve diventare "l estimo" */
   s=s.replace(/([A-Za-z\u00C0-\u024F])[\u2019\u2018\u02bc\u00b4`]([A-Za-z\u00C0-\u024F])/g,"$1'$2");
   s=inglesi(s);
+  if(S.erre!==false)s=s.replace(/([aeiou\u00e0\u00e8\u00e9\u00ec\u00f2\u00f9AEIOU])r(?=[bcdfgklmnpqstvz])/g,"$1rr");  /* la erre chiusa non sparisca: "arborea", non "abborea" */
   s=s.replace(/[\u00AB\u00BB\u201C\u201D\u201E\u2018\u2019\u2039\u203A"]/g," ");
   s=s.replace(/[\[\]{}]/g," ");
   s=s.replace(/(\d)\s?[-\u2013\u2014]\s?(\d)/g,"$1 a $2");
@@ -655,16 +671,34 @@ function splitSentences(t){
   if(window.Intl&&Intl.Segmenter){
     try{var seg=new Intl.Segmenter("it",{granularity:"sentence"});
       for(var p of seg.segment(t)){var s=p.segment.trim();if(s)out.push(s)}
-      if(out.length)return out;
+      if(out.length)return uniscoFrasi(out);
     }catch(e){out=[]}
   }
-  return t.split(/(?<=[.!?…])\s+/).map(function(s){return s.trim()}).filter(Boolean);
+  out=t.split(/(?<=[.!?…])\s+/).map(function(s){return s.trim()}).filter(Boolean);
+  return uniscoFrasi(out);
+}
+var ABBR=/(?:^|\s)(?:art|artt|ecc|es|pag|pagg|cfr|cf|fig|figg|tab|tabb|nn?|sigg?|dott|prof|ing|geom|arch|avv|rev|sec|secc|vol|voll|cap|capp|par|pp?|ca|etc|vedi|v|vd|ibid|op|cit|a\.?C|d\.?C|[A-Za-z])\.$/;
+function uniscoFrasi(parti){
+  /* una frase si chiude solo su un punto vero: "art. 5" o "ecc." non la spezzano */
+  var out=[];
+  parti.forEach(function(s){
+    var prec=out.length?out[out.length-1]:null;
+    var attacca=false;
+    if(prec){
+      if(ABBR.test(prec))attacca=true;                         /* abbreviazione */
+      else if(/\d[.,]$/.test(prec))attacca=true;                /* numerazione */
+      else if(/^[a-z\u00e0-\u00ff(\u00ab"‘’]/.test(s))attacca=true;    /* ripartenza in minuscolo */
+      else if(!/[.!?…:]$/.test(prec))attacca=true;              /* non c era nessun punto */
+    }
+    if(attacca)out[out.length-1]=prec+" "+s;else out.push(s);
+  });
+  return out;
 }
 function cut(s){
-  if(s.length<=300)return [s];
+  if(s.length<=600)return [s];
   var parts=s.split(/(?<=[,;:])\s+/),res=[],buf="";
   parts.forEach(function(p){
-    if((buf+" "+p).trim().length>300&&buf){res.push(buf.trim());buf=p}else{buf=(buf?buf+" ":"")+p}
+    if((buf+" "+p).trim().length>600&&buf){res.push(buf.trim());buf=p}else{buf=(buf?buf+" ":"")+p}
   });
   if(buf.trim())res.push(buf.trim());
   return res.length?res:[s];
@@ -759,7 +793,7 @@ function loadFile(f){
 function build(text,title,blocks,dropped){
   var paras=text.split(/\n{2,}/).map(function(p){return p.trim()}).filter(Boolean);
   var reader=$("reader");reader.innerHTML="";
-  S.items=[];S.paraStart=[];S.heads=[];S.blocks=blocks||[];S.repeated={};S.paraDone=0;S.recallCount=0;
+  S.items=[];S.paraStart=[];S.heads=[];S.blocks=blocks||[];S.repeated={};S.paraDone=0;S.recallCount=0;S.plays={};PLN=0;
   S.skippedLines=dropped||0;S.esame=null;ESA.on=false;
   /* una dispensa nuova: via il lavoro della precedente, altrimenti si accavallano */
   BLK.epoca++;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
@@ -837,6 +871,7 @@ function build(text,title,blocks,dropped){
   buildIndex();renderMarks();renderBm();llRegister();libSave();libPull();libRender();
   focusSegna();
   esameTrova();esameRender();srsBadge();
+  S.plays=lsGet("lettore:plays:"+S.key)||{};
   var spot=lsGet("lettore:spot:"+S.key);
   if(spot&&spot.idx>2&&spot.idx<S.items.length-1){
     $("loader").classList.remove("hide");$("drop").classList.add("hide");$("pasteBox").classList.add("hide");
@@ -848,6 +883,43 @@ function build(text,title,blocks,dropped){
   mark();
 }
 function closeResume(){$("resumeBar").classList.add("hide");$("loader").classList.add("hide");$("drop").classList.remove("hide")}
+function titoloVicino(i){
+  var t="";
+  for(var n=0;n<S.heads.length;n++){if(S.heads[n].i<=i)t=S.heads[n].text;else break}
+  return t||"inizio della dispensa";
+}
+function sessioni(min){
+  var lim=(min||60)*60,out=[],cur=null;
+  for(var i=0;i<S.items.length;i++){
+    if(!playable(i))continue;
+    if(!cur)cur={da:i,a:i,sec:0,tit:titoloVicino(i),letti:0,tot:0,volte:0};
+    var w=String(S.items[i].speak||S.items[i].text||"").split(/\s+/).length;
+    cur.sec+=w/(150*S.rate)*60+(S.gap+0.12);
+    cur.a=i;cur.tot++;
+    var v=(S.plays&&S.plays[i])||0;
+    if(v>0)cur.letti++;
+    cur.volte+=v;
+    if(cur.sec>=lim){out.push(cur);cur=null}
+  }
+  if(cur&&cur.tot>3)out.push(cur);
+  return out;
+}
+function sessRender(){
+  var box=$("sessList");if(!box)return;
+  var ss=sessioni(60);box.innerHTML="";
+  if(ss.length<2){box.innerHTML='<li class="empty">Questa dispensa sta tutta in una sessione.</li>';return}
+  ss.forEach(function(x,n){
+    var li=document.createElement("li");
+    var medie=x.tot?x.volte/x.tot:0;
+    var quante=medie<0.2?"mai ascoltata":(medie<1.5?"ascoltata una volta":("ascoltata "+Math.round(medie)+" volte"));
+    var sentito=x.tot?Math.round(x.letti*100/x.tot):0;
+    li.innerHTML='<span class="n">'+(n+1)+'</span>'+esc(x.tit)+
+      '<div class="me" style="margin-top:3px">'+Math.round(x.sec/60)+' min \u00b7 '+quante+
+      (sentito>0?(" \u00b7 "+sentito+"% sentito"):"")+'</div>';
+    li.onclick=function(){jump(x.da);openSide(false)};
+    box.appendChild(li);
+  });
+}
 function buildIndex(){
   var ul=$("idxList");ul.innerHTML="";
   var src=S.heads.length?S.heads:S.paraStart.filter(function(i){return S.items[i]&&!S.items[i].skip})
@@ -1080,7 +1152,7 @@ function start(){
   else{speak()}
   watchdog();codaRiempi();
 }
-function stop(){S.playing=false;S.busy=false;BLK.primo=false;filoSpegni();clearTimeout(S.timer);S.timer=null;try{$("player").pause();$("player").ontimeupdate=null}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
+function stop(){S.playing=false;S.busy=false;BLK.primo=false;try{salvaPlays()}catch(e){}filoSpegni();clearTimeout(S.timer);S.timer=null;try{$("player").pause();$("player").ontimeupdate=null}catch(e){}synth.cancel();icon();clearTick();clearInterval(S.wd);mark()}
 function icon(){$("play").innerHTML=S.playing?"&#10073;&#10073;":"&#9654;"}
 function jump(i){
   /* il blocco in corso e quelli in arrivo appartengono al punto di prima: vanno buttati */
@@ -2014,7 +2086,7 @@ function blkParla(){
       var t=el.currentTime,k=0,n;
       for(n=0;n<BLK.tempi.length;n++)if(BLK.tempi[n].t<=t+0.03)k=n;else break;
       var nuovo=BLK.tempi[k].i;
-      if(nuovo!==S.idx&&S.playing){S.idx=nuovo;mark();saveSpot();}
+      if(nuovo!==S.idx&&S.playing){ascoltato(S.idx);S.idx=nuovo;mark();saveSpot();}
     };
     el.onended=function(){
       el.ontimeupdate=null;S.busy=false;
@@ -2864,6 +2936,7 @@ $("tabs").addEventListener("click",function(e){
   b.classList.add("on");$("p-"+b.dataset.p).classList.remove("hide");
   $("sideBody").scrollTop=0;
   if(b.dataset.p==="lib")libRender();
+  if(b.dataset.p==="idx")sessRender();
   if(b.dataset.p==="study"){esameRender();srsRender();renderBm();renderStats()}
   if(b.dataset.p==="voice")renderDiag();
   if(b.dataset.p==="find")$("q").focus();
@@ -2923,6 +2996,12 @@ $("testChip").onclick=function(){
   mancaVoce();
 };
 function reSpeak(){S.items.forEach(function(it){it.speak=forSpeech(it.text)})}
+$("erreChip").onclick=function(){
+  S.erre=S.erre===false;this.classList.toggle("on",S.erre!==false);
+  BLK.epoca++;BLK.pronto=null;BLK.dopo=null;PRE={};
+  reSpeak();savePrefs();if(S.playing)start();
+  setStatus(S.erre!==false?"Erre marcata: \u00abarborea\u00bb invece di \u00ababborea\u00bb.":"Erre naturale.");
+};
 $("unitsChip").onclick=function(){S.units=!S.units;this.classList.toggle("on",S.units);reSpeak();savePrefs();if(S.playing)start()};
 $("notesChip").onclick=function(){
   if(!S.noteCount){toast("Qui non ci sono note o rimandi da togliere",null);return}
@@ -3220,6 +3299,7 @@ if(p){
     [].forEach.call($("sizes").children,function(c){c.classList.toggle("on",c.dataset.s+"px"===p.size.trim())})}
   if(p.follow===false){S.follow=false;$("scrollChip").classList.remove("on")}
   if(p.units===false){S.units=false;$("unitsChip").classList.remove("on")}
+  if(p.erre===false){S.erre=false;$("erreChip").classList.remove("on")}
   if(p.stripNotes===false){S.stripNotes=false;$("notesChip").classList.remove("on")}
   if(p.skipOn===false){S.skipOn=false;$("skipChip").classList.remove("on")}
   if(p.soloFocus){S.soloFocus=true;$("focusChip").classList.add("on")}

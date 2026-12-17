@@ -1,5 +1,5 @@
 /* Lettore di studio: cache dell'applicazione, cosi funziona anche senza rete */
-const VER = "lettore-3.6";
+const VER = "lettore-3.7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
 self.addEventListener("install", (e) => {
