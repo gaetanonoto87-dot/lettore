@@ -218,6 +218,14 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
       <div id="ctxNote" class="note"></div></div>
     <div class="fld"><label>Voce</label>
       <div id="inUso" class="note"></div></div>
+    <div class="fld"><label>Chi legge</label>
+      <div class="chips" id="vociChips" style="margin-bottom:0"></div>
+      <div class="note">Ogni voce si scarica la prima volta che la scegli. Serena nitida è la più curata ma pesa di più e calcola più lentamente.</div></div>
+    <div class="fld"><label>Chiarezza</label>
+      <div class="chips" id="chiarChips" style="margin-bottom:0">
+        <button class="chip" data-q="naturale">Naturale</button><button class="chip on" data-q="chiara">Chiara</button><button class="chip" data-q="secca">Secca</button>
+      </div>
+      <div class="note">Verso «secca» la voce impasta meno le erre e suona meno nasale; verso «naturale» è più morbida ma meno precisa.</div></div>
     <div id="pipBox" style="margin-bottom:12px">
       <div class="note">Paola e un motore vocale neurale che vive dentro l&apos;app. Si scarica una volta sola, poi legge senza rete, senza account e anche a schermo spento.</div>
       <div class="chips" style="margin-top:8px">
@@ -424,7 +432,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.4",APPDATA="17 dicembre 2026";
+var APPVER="3.5",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -1508,7 +1516,27 @@ var PIP={
   MOD:"https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium/it_IT-paola-medium",
   sess:null,cfg:null,carica:null,pronto:false,peso:0,MIN:1000000
 };
-try{if(window.PIPBASE){PIP.ORT=PIPBASE.ORT||PIP.ORT;PIP.PHO=PIPBASE.PHO||PIP.PHO;PIP.MOD=PIPBASE.MOD||PIP.MOD;if(PIPBASE.MIN)PIP.MIN=PIPBASE.MIN}}catch(e){}
+try{if(window.PIPBASE){PIP.ORT=PIPBASE.ORT||PIP.ORT;PIP.PHO=PIPBASE.PHO||PIP.PHO;if(PIPBASE.MOD)PIP.fisso=PIPBASE.MOD;if(PIPBASE.MIN)PIP.MIN=PIPBASE.MIN}}catch(e){}
+var VOCI=[
+  {id:"paola",nome:"Paola",mb:63,url:"https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/paola/medium/it_IT-paola-medium"},
+  {id:"serena",nome:"Serena",mb:63,url:"https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/serena/medium/it_IT-serena-medium"},
+  {id:"serena-alta",nome:"Serena nitida",mb:114,url:"https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/serena/high/it_IT-serena-high"},
+  {id:"riccardo",nome:"Riccardo (uomo)",mb:20,url:"https://huggingface.co/rhasspy/piper-voices/resolve/main/it/it_IT/riccardo/x_low/it_IT-riccardo-x_low"}
+];
+function voceOra(){
+  var id=lsGet("lettore:voce")||"paola";
+  for(var i=0;i<VOCI.length;i++)if(VOCI[i].id===id)return VOCI[i];
+  return VOCI[0];
+}
+function pipMod(){return PIP.fisso||voceOra().url}
+function pipKey(che){                                  /* Paola tiene la vecchia chiave: niente nuovo scaricamento */
+  if(PIP.fisso)return "piper:"+che;
+  var v=voceOra();
+  return v.id==="paola"?("piper:"+che):("piper:"+che+":"+v.id);
+}
+var CHIAR={naturale:[0.667,0.8],chiara:[0.45,0.45],secca:[0.333,0.3]};
+function chiarOra(){return CHIAR[lsGet("lettore:chiar")||"chiara"]||CHIAR.chiara}
+function velRipr(r){return Math.sqrt(Math.max(0.5,Math.min(2,r||1)))}   /* meta velocita al motore, meta al lettore */
 
 function pipScript(src){
   return new Promise(function(res,rej){
@@ -1549,9 +1577,9 @@ function pipFetch(url,onprog){
 }
 function pipConfig(){
   if(PIP.cfg)return Promise.resolve(PIP.cfg);
-  return cacheGet("piper:cfg").then(function(b){
+  return cacheGet(pipKey("cfg")).then(function(b){
     if(b&&b.size)return b.text();
-    return pipFetch(PIP.MOD+".onnx.json").then(function(blob){cachePut("piper:cfg",blob);return blob.text()});
+    return pipFetch(pipMod()+".onnx.json").then(function(blob){cachePut(pipKey("cfg"),blob);return blob.text()});
   }).then(function(t){PIP.cfg=JSON.parse(t);return PIP.cfg})
    .catch(function(){
      PIP.cfg={audio:{sample_rate:22050},espeak:{voice:"it"},
@@ -1560,11 +1588,11 @@ function pipConfig(){
    });
 }
 function pipModello(onprog){
-  return cacheGet("piper:onnx").then(function(b){
+  return cacheGet(pipKey("onnx")).then(function(b){
     if(b&&b.size>=PIP.MIN){PIP.peso=b.size;return b}
-    return pipFetch(PIP.MOD+".onnx",onprog).then(function(blob){
+    return pipFetch(pipMod()+".onnx",onprog).then(function(blob){
       if(blob.size<PIP.MIN)throw {code:"modello incompleto"};
-      cachePut("piper:onnx",blob);PIP.peso=blob.size;return blob;
+      cachePut(pipKey("onnx"),blob);PIP.peso=blob.size;return blob;
     });
   });
 }
@@ -1618,10 +1646,9 @@ function pipPcm(testo,rate){
   return pipSessione().then(function(ses){
     var ort=window.ort,c=PIP.cfg||{},inf=c.inference||{},
         sr=(c.audio&&c.audio.sample_rate)||22050,
-        ns=inf.noise_scale!=null?inf.noise_scale:0.667,
-        nw=inf.noise_w!=null?inf.noise_w:0.8,
+        q=chiarOra(),ns=q[0],nw=q[1],
         base=inf.length_scale!=null?inf.length_scale:1,
-        ls=base/Math.max(0.5,Math.min(2,rate||1)),
+        ls=base/velRipr(rate),
         lingua=(c.espeak&&c.espeak.voice)||"it",
         multi=!!(c.speaker_id_map&&Object.keys(c.speaker_id_map).length);
     return pipFonemi(testo,lingua).then(function(blocchi){
@@ -1657,12 +1684,12 @@ function pipSintesi(testo,rate,pausa){
 }
 function pipStato(){
   var m=$("pipMsg");if(!m)return;
-  cacheGet("piper:onnx").then(function(b){
+  cacheGet(pipKey("onnx")).then(function(b){
     var c=b&&b.size>=PIP.MIN;
     PIP.peso=c?b.size:0;
     if(c&&!NEU.on){NEU.on=true;neuSave()}
     if(!c&&NEU.on){NEU.on=false;neuSave()}
-    $("pipGet").textContent=c?"Voce gia scaricata":"Scarica la voce (circa 90 MB)";
+    $("pipGet").textContent=c?("Voce scaricata: "+voceOra().nome):("Scarica "+voceOra().nome+" (circa "+voceOra().mb+" MB)");
     try{$("pipOn").classList.toggle("on",NEU.on)}catch(e){}
     try{fillVoices()}catch(e){}
     if(!m.dataset.lock)m.textContent=c
@@ -1794,7 +1821,7 @@ function blkConfine(){
 }
 /* ---------- dispensa preparata in anticipo: a schermo bloccato non serve calcolare nulla ---------- */
 var PRE2={lav:false,stop:false};
-function preChiave(i0){return "pre:"+S.key+":"+S.rate+":"+i0}
+function preChiave(i0){return "pre:"+S.key+":"+voceOra().id+":"+(lsGet("lettore:chiar")||"chiara")+":"+S.rate+":"+i0}
 function preMappa(){var m=lsGet("lettore:pre:"+S.key);return (m&&m.rate===S.rate&&m.blocchi)?m:null}
 function preTrova(i0){
   var m=preMappa();if(!m)return null;
@@ -1971,6 +1998,7 @@ function blkParla(){
     var el=$("player");
     if(el.src&&el.src.indexOf("blob:")===0)try{URL.revokeObjectURL(el.src)}catch(e){}
     el.src=URL.createObjectURL(b.blob);
+    try{el.preservesPitch=true;el.mozPreservesPitch=true;el.webkitPreservesPitch=true;el.playbackRate=velRipr(S.rate)}catch(e){}
     el.ontimeupdate=function(){
       var t=el.currentTime,k=0,n;
       for(n=0;n<BLK.tempi.length;n++)if(BLK.tempi[n].t<=t+0.03)k=n;else break;
@@ -2254,6 +2282,7 @@ function voceDire(testo,poi){
   if(NEU.on){
     neuAudio(String(testo),S.rate).then(function(b){
       var el=$("player");el.src=URL.createObjectURL(b);
+      try{el.preservesPitch=true;el.playbackRate=velRipr(S.rate)}catch(e){}
       el.onended=fine;el.play().catch(fine);
     }).catch(fine);
     return;
@@ -2873,7 +2902,9 @@ $("testChip").onclick=function(){
   var frase="Prova di lettura. Il suolo e un corpo vivo: aggregati, pori, radici. Quanto regge, secondo te?";
   if(NEU.on){
     neuAudio(frase,S.rate).then(function(b){
-      var el=$("player");el.src=URL.createObjectURL(b);el.play();
+      var el=$("player");el.src=URL.createObjectURL(b);
+      try{el.preservesPitch=true;el.playbackRate=velRipr(S.rate)}catch(e){}
+      el.play();
       S.audioOk=true;hideNoAudio();
     }).catch(function(e){neuErrore(e)});
     return;
@@ -2939,9 +2970,9 @@ function pipAttiva(){
   NEU.prov="piper";NEU.on=true;NEU.err="";NEU.voice="it_IT-paola-medium";neuSave();
   PRE={};
   try{$("pipOn").classList.add("on")}catch(e){}
-  cacheGet("piper:onnx").then(function(b){
+  cacheGet(pipKey("onnx")).then(function(b){
     if(b&&b.size>=PIP.MIN){
-      $("pipMsg").textContent="Attiva: legge con Paola, dentro il dispositivo, anche senza rete.";
+      $("pipMsg").textContent="Attiva: legge con "+voceOra().nome+", dentro il dispositivo, anche senza rete.";
       if(S.playing)start();
     }else{
       try{$("pipBox").open=true}catch(e){}
@@ -2955,6 +2986,40 @@ function pipScarica(){
   pipSessione(pipAvanza).then(function(){pipFine(true);if(NEU.on&&NEU.prov==="piper"&&S.playing)start()},
                               function(e){pipFine(false,e)});
 }
+function vociDisegna(){
+  var box=$("vociChips");if(!box)return;
+  var ora=voceOra().id;box.innerHTML="";
+  VOCI.forEach(function(v){
+    var b=document.createElement("button");
+    b.className="chip"+(v.id===ora?" on":"");b.textContent=v.nome;
+    b.onclick=function(){vociScegli(v.id)};
+    box.appendChild(b);
+  });
+  var q=lsGet("lettore:chiar")||"chiara";
+  [].forEach.call(document.querySelectorAll("#chiarChips .chip"),function(b){
+    b.classList.toggle("on",b.dataset.q===q);
+  });
+}
+function vociRiparti(){
+  BLK.epoca++;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
+  PIP.sess=null;PIP.cfg=null;PIP.pronto=false;PIP.carica=null;PIP.peso=0;PRE={};
+  try{stop()}catch(e){}
+}
+function vociScegli(id){
+  if(id===voceOra().id)return;
+  lsSet("lettore:voce",id);
+  vociRiparti();vociDisegna();pipStato();
+  setStatus("Voce cambiata: "+voceOra().nome+". Premi \u00ab Prova \u00bb per sentirla.");
+}
+[].forEach.call(document.querySelectorAll("#chiarChips .chip"),function(b){
+  b.onclick=function(){
+    lsSet("lettore:chiar",b.dataset.q);
+    BLK.epoca++;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;PRE={};
+    vociDisegna();
+    setStatus("Chiarezza: "+b.textContent.toLowerCase()+". Si sente dal prossimo blocco.");
+  };
+});
+vociDisegna();
 $("pipGet").onclick=function(){pipScarica()};
 $("preBtn").onclick=function(){prePrepara()};
 $("updChip").onclick=function(){cercaAggiornamenti()};
