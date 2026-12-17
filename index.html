@@ -423,7 +423,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.0",APPDATA="17 dicembre 2026";
+var APPVER="3.1",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -1760,7 +1760,7 @@ function blkGenera(i0,lim){
   if(!lim){
     /* quanto audio il telefono genera in un secondo: il blocco dura quel tanto che basta a prepararne un altro */
     var f=BLK.fatt||1.6;
-    lim=conf?30:Math.max(40,Math.min(180,Math.round(50*f)));
+    lim=conf?30:Math.max(35,Math.min(90,Math.round(40*f)));
   }
   function uno(){
     if(idx>=S.items.length||giri>80)return Promise.resolve();
@@ -1787,21 +1787,31 @@ function blkGenera(i0,lim){
     var sec=tot/sr,muro=Math.max(0.3,(Date.now()-t0)/1000),f=sec/muro;
     BLK.fatt=BLK.fatt?(BLK.fatt*0.6+f*0.4):f;
     blkLog("blocco pronto: "+Math.round(sec)+"s di audio in "+Math.round(muro)+"s (x"+f.toFixed(1)+")");
+    if(f<1.15&&!preMappa())lentoAvviso();
     return {blob:pipWav(all,sr),tempi:tempi,fine:idx,ultimo:tempi[tempi.length-1]};
   });
+}
+function lentoAvviso(){
+  var w=$("warn");
+  if(!w||w.dataset.lento)return;
+  w.dataset.lento="1";
+  w.innerHTML="";
+  var t=document.createElement("span");
+  t.textContent="Il telefono fatica a creare la voce mentre legge, per questo si ferma. ";
+  var b=document.createElement("button");
+  b.className="chip";b.style.marginLeft="6px";b.textContent="Prepara tutta la lezione";
+  b.onclick=function(){
+    try{openSide(true);document.querySelector('[data-p="voice"]').click()}catch(e){}
+    prePrepara();
+    w.textContent="Preparo la lezione: tieni acceso lo schermo finche non dice che e pronta.";
+    delete w.dataset.lento;
+  };
+  w.appendChild(t);w.appendChild(b);
 }
 function blkPrepara(i0){
   if(i0>=S.items.length){BLK.pronto=null;return}
   var pr={i0:i0,p:blkCostruisci(i0)};
-  pr.p.then(function(b){
-    if(BLK.pronto!==pr||!b)return;
-    /* appena pronto il primo di scorta, si porta avanti anche il secondo */
-    if(!BLK.dopo&&b.fine<S.items.length){
-      var pr2={i0:b.fine,p:blkCostruisci(b.fine)};
-      pr2.p.catch(function(){if(BLK.dopo===pr2)BLK.dopo=null});
-      BLK.dopo=pr2;
-    }
-  },function(){if(BLK.pronto===pr)BLK.pronto=null});
+  pr.p.catch(function(){if(BLK.pronto===pr)BLK.pronto=null});
   BLK.pronto=pr;
 }
 function blkParla(){
