@@ -423,7 +423,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.2",APPDATA="17 dicembre 2026";
+var APPVER="3.3",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -822,7 +822,8 @@ function build(text,title,blocks,dropped){
   $("docmeta").textContent=metaText();
   $("loader").classList.add("hide");$("docwrap").classList.remove("hide");$("bar").classList.remove("hide");
   setStatus("");
-  if(text.length<300000)lsSet("lettore:last",{text:text,title:title,blocks:S.blocks,dropped:S.skippedLines});
+  lsSet("lettore:last",{key:S.key,title:title});
+  txtPut("txt:last",{text:text,title:title,blocks:S.blocks,dropped:S.skippedLines});
   buildIndex();renderMarks();renderBm();llRegister();libSave();libPull();libRender();
   focusSegna();
   esameTrova();esameRender();srsBadge();
@@ -1203,8 +1204,13 @@ function llRegister(){
   var rows=llGet().filter(function(r){return r.key!==S.key});
   rows.unshift({key:S.key,title:S.title,words:S.words,total:S.items.length,pct:pctNow(),lastAt:Date.now(),local:true});
   llSave(rows);
-  if(S.rawText&&S.rawText.length<400000){
-    lsSet("lettore:text:"+S.key,{title:S.title,text:S.rawText,blocks:S.blocks,dropped:S.skippedLines});
+  if(S.rawText){
+    var pacco={title:S.title,text:S.rawText,blocks:S.blocks,dropped:S.skippedLines};
+    txtPut("txt:"+S.key,pacco);                       /* qui ci sta anche una dispensa intera */
+    try{
+      if(S.rawText.length<200000)lsSet("lettore:text:"+S.key,pacco);
+      else localStorage.removeItem("lettore:text:"+S.key);
+    }catch(e){}
   }
   var keep={};llGet().forEach(function(r){keep[r.key]=1});
   try{
@@ -1369,8 +1375,14 @@ function libShow(d){
 }
 function libOpen(key){
   if(key===S.key){openSide(false);setStatus("");return}
-  var loc=lsGet("lettore:text:"+key);
   setStatus("Apertura dalla libreria\u2026");
+  txtGet("txt:"+key).then(function(d){
+    if(d&&d.text){libShow(d);setStatus("");return}
+    libOpenAltrove(key);
+  }).catch(function(){libOpenAltrove(key)});
+}
+function libOpenAltrove(key){
+  var loc=lsGet("lettore:text:"+key);
   if(!LIB){
     if(loc){libShow(loc);setStatus("")}
     else setStatus("Il testo non e su questo dispositivo: ricaricalo dal file.");
@@ -1387,6 +1399,10 @@ function libOpen(key){
 function libRemove(key){
   llSave(llGet().filter(function(r){return r.key!==key}));
   try{localStorage.removeItem("lettore:text:"+key)}catch(e){}
+  txtDel("txt:"+key);
+  var ul=lsGet("lettore:last");
+  if(ul&&ul.key===key){try{localStorage.removeItem("lettore:last")}catch(e){}txtDel("txt:last")}
+  var zz=libZitte();if(zz[key]){delete zz[key];lsSet("lettore:zitte",zz)}
   if(!LIB){libRender();return}
   libCol().doc("lib:"+key).delete().catch(function(){});
   libTexts().doc(key).delete().catch(function(){});
@@ -1417,6 +1433,17 @@ function cacheGet(k){
       tx.onsuccess=function(){res(tx.result||null)};tx.onerror=function(){res(null)};
     });
   }).catch(function(){return null});
+}
+function txtPut(k,o){
+  idbOpen().then(function(db){
+    try{db.transaction("a","readwrite").objectStore("a").put(o,k)}catch(e){}
+  }).catch(function(){});
+}
+function txtGet(k){return cacheGet(k)}
+function txtDel(k){
+  idbOpen().then(function(db){
+    try{db.transaction("a","readwrite").objectStore("a").delete(k)}catch(e){}
+  }).catch(function(){});
 }
 function cachePut(k,blob){
   idbOpen().then(function(db){
@@ -1761,6 +1788,11 @@ function libZitta(key,on){
   var z=libZitte();
   if(on)z[key]=1;else delete z[key];
   lsSet("lettore:zitte",z);
+  if(on){
+    var ul=lsGet("lettore:last");
+    if(ul&&ul.key===key){try{localStorage.removeItem("lettore:last")}catch(e){}}
+    if(key===S.key)setStatus("Silenziata: alla prossima apertura non si riapre da sola.");
+  }
   libRender();
 }
 function preStato(t){var e=$("preMsg");if(e)e.textContent=t}
@@ -3070,10 +3102,18 @@ if(p){
   if(p.recall){S.recall=p.recall;$("recallEvery").value=String(p.recall);
     $("recallV").textContent="ogni "+p.recall+(p.recall===1?" paragrafo":" paragrafi")}
 }
-var last=lsGet("lettore:last");
-if(last&&last.text){
+var last=lsGet("lettore:last"),zitte=libZitte();
+if(last&&last.key&&zitte[last.key]){
+  /* l'ultima aperta e silenziata: si riparte dalla schermata iniziale */
+}else if(last&&last.text){
   build(last.text,last.title||"Ultimo documento",last.blocks||[],last.dropped||0);
   setStatus("Ripreso: "+(last.title||"ultimo documento"));
+}else if(last&&last.key){
+  txtGet("txt:last").then(function(d){
+    if(!d||!d.text)return;
+    build(d.text,d.title||"Ultimo documento",d.blocks||[],d.dropped||0);
+    setStatus("Ripreso: "+(d.title||"ultimo documento"));
+  });
 }
 })();
 if("serviceWorker" in navigator){
