@@ -441,7 +441,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.8",APPDATA="17 dicembre 2026";
+var APPVER="3.9",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -1674,12 +1674,12 @@ function velRipr(r){return Math.sqrt(Math.max(0.5,Math.min(2,r||1)))}   /* meta 
 
 function wrkCodice(){
   return [
-  'var ORT="",PHO="",cfg=null,ses=null,mod=null,modBuono=false,usi=0,BUF=[],coda=Promise.resolve();',
+  'var ORT="",PHO="",cfg=null,ses=null,mod=null,riuso=true,usi=0,BUF=[],coda=Promise.resolve();',
   'var OPTS={print:function(l){try{var j=JSON.parse(l);if(j&&j.phoneme_ids&&j.phoneme_ids.length)BUF.push(j.phoneme_ids)}catch(e){}},',
   '          printErr:function(){},',
   '          locateFile:function(f){if(/\\.wasm$/.test(f))return PHO+".wasm";if(/\\.data$/.test(f))return PHO+".data";return f}};',
   'function modulo(){',
-  '  if(mod&&usi>=25){mod=null;usi=0}      /* il fonetizzatore si rinnova ogni tanto: riusarlo all infinito lo gonfia */',
+  '  if(mod&&(!riuso||usi>=25)){mod=null;usi=0}   /* dove il riuso non regge, si rifa ogni volta */',
   '  if(mod)return Promise.resolve(mod);',
   '  return createPiperPhonemize(OPTS).then(function(m){mod=m;usi=0;return m});',
   '}',
@@ -1692,11 +1692,17 @@ function wrkCodice(){
   '  });',
   '}',
   'function fonemi(testo,lingua){',
+  '  var riusato=!!mod&&riuso&&usi<25;',
   '  return unGiro(testo,lingua).then(function(out){',
-  '    if(out.length){modBuono=true;return out}',
-  '    if(modBuono)return out;          /* questo modulo ha gia funzionato: la frase e muta, non il modulo */',
-  '    mod=null;                        /* il riuso non ha preso: si ricrea una volta sola */',
-  '    return unGiro(testo,lingua).then(function(o2){if(o2.length)modBuono=true;return o2});',
+  '    if(out.length)return out;',
+  '    mod=null;usi=0;                  /* niente fonemi: si rifa il modulo e si riprova una volta */',
+  '    return unGiro(testo,lingua).then(function(o2){',
+  '      if(o2.length&&riusato){',
+  '        riuso=false;                 /* qui il modulo non si lascia riusare: da ora uno per frase */',
+  '        postMessage({log:"il fonetizzatore non si riusa su questo dispositivo: lo rifaccio a ogni frase"});',
+  '      }',
+  '      return o2;',
+  '    });',
   '  });',
   '}',
   'function pcm(d){',
@@ -1765,7 +1771,9 @@ function wrkPronta(onprog){
     try{w=new Worker(URL.createObjectURL(new Blob([wrkCodice()],{type:"text/javascript"})))}
     catch(e){rej({code:"thread non creato"});return}
     w.onmessage=function(ev){
-      var d=ev.data||{},cb=WRK.att[d.id];
+      var d=ev.data||{};
+      if(d.log){blkLog(d.log);return}
+      var cb=WRK.att[d.id];
       if(!cb)return;
       delete WRK.att[d.id];
       if(d.err)cb.rej({code:d.err});else cb.res(d);
@@ -1899,12 +1907,20 @@ function pipPcm(testo,rate){
     }).catch(function(e){
       var c=(e&&e.code)||"";
       if(c==="nessun suono"||c==="fonemi vuoti"){
-        /* frase fatta di soli segni: mezzo respiro e si va avanti, non e un guasto */
-        var sr0=(PIP.cfg&&PIP.cfg.audio&&PIP.cfg.audio.sample_rate)||22050;
-        return {pcm:new Float32Array(Math.round(sr0*0.12)),sr:sr0};
+        /* il thread non ha trovato suoni: riprovo nella pagina per capire se e la frase o il thread */
+        return pipPcmQui(testo,rate,t0).then(function(r){
+          var vero=r&&r.pcm&&r.pcm.length>Math.round(r.sr*0.2);
+          if(vero){
+            blkLog("il thread restituisce frasi mute: torno a calcolare nella pagina");
+            wrkChiudi();WRK.no=true;
+            setStatus("Voce calcolata dentro la pagina: un po' piu lenta, ma si sente.");
+          }
+          return r;
+        });
       }
       blkLog("thread della voce non utilizzabile ("+(c||"motivo ignoto")+"): torno a calcolare nella pagina");
       wrkChiudi();WRK.no=true;
+      setStatus("Voce calcolata dentro la pagina: un po' piu lenta, ma si sente.");
       return pipPcmQui(testo,rate,t0);
     });
   }
