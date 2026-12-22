@@ -149,9 +149,9 @@ p.skipped.forced{opacity:1}
 </div><!-- /#scroll -->
 
 <style>
-#veil{position:fixed;inset:0;background:rgba(10,10,12,.45);z-index:14;opacity:0;transition:opacity .2s}
+#veil{position:fixed;inset:0;background:rgba(10,10,12,.45);z-index:14;opacity:0;transition:opacity .12s}
 #veil.on{opacity:1}
-#side{position:fixed;top:0;left:0;bottom:0;width:302px;max-width:86vw;background:var(--panel);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:15;display:flex;flex-direction:column;transform:translateX(-104%);transition:transform .24s cubic-bezier(.2,.7,.3,1)}
+#side{position:fixed;top:0;left:0;bottom:0;width:302px;max-width:86vw;background:var(--panel);border-right:1px solid var(--line);box-shadow:var(--shadow);z-index:15;display:flex;flex-direction:column;transform:translateX(-104%);transition:transform .13s cubic-bezier(.2,.7,.3,1)}
 #side.open{transform:none}
 .side-head{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;flex:0 0 auto}
 .side-head h3{font-size:.95rem}
@@ -192,11 +192,10 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
 <aside id="side">
   <div class="side-head"><h3>Strumenti</h3><button id="sideClose" title="Chiudi">&#10005;</button></div>
   <div id="tabs">
-    <button class="tab" data-p="lib">Libreria</button>
-    <button class="tab" data-p="idx">Indice</button>
-    <button class="tab" data-p="find">Cerca</button>
-    <button class="tab" data-p="voice">Voce</button>
+    <button class="tab" data-p="idx">Dispensa</button>
     <button class="tab" data-p="study">Studio</button>
+    <button class="tab" data-p="voice">Voce</button>
+    <button class="tab" data-p="lib">Libreria</button>
   </div>
   <div id="sideBody">
   <div class="card sheet hide" id="p-lib">
@@ -206,15 +205,13 @@ h4.sh{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--
     <p class="note" id="libNote2"></p>
   </div>
   <div class="card sheet hide" id="p-idx">
+    <div class="fld"><label for="q">Cerca nella dispensa</label><input type="search" id="q" placeholder="parola o frase" autocomplete="off"></div>
+    <ul class="lst" id="findList"></ul>
     <h4 class="sh">Sessioni da un&apos;ora</h4>
     <ul class="lst" id="sessList"></ul>
     <p class="note">Un&apos;ora di ascolto nuovo al giorno è già tanto: queste sono le tappe, con quante volte le hai sentite.</p>
     <h4 class="sh" style="margin-top:14px">Indice</h4>
     <ul class="lst" id="idxList"></ul>
-  </div>
-  <div class="card sheet hide" id="p-find">
-    <div class="fld"><label for="q">Cerca nel documento</label><input type="search" id="q" placeholder="parola o frase" autocomplete="off"></div>
-    <ul class="lst" id="findList"></ul>
   </div>
   <div class="card sheet hide" id="p-voice">
     <div class="fld"><label>Dove stai ascoltando</label>
@@ -441,7 +438,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="3.9",APPDATA="17 dicembre 2026";
+var APPVER="4.0",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -460,9 +457,10 @@ function saveSpotSubito(){
   if(S.key)lsSet("lettore:spot:"+S.key,{idx:S.idx,t:Date.now()});
   llTouch();libPush();
 }
-function saveSpot(){                      /* a ogni frase basta prenotarlo: scrivere costa */
+function saveSpot(){
+  if(S.key)lsSet("lettore:spot:"+S.key,{idx:S.idx,t:Date.now()});   /* due numeri: si scrivono subito */
   if(spotT)return;
-  spotT=setTimeout(function(){spotT=null;saveSpotSubito()},2500);
+  spotT=setTimeout(function(){spotT=null;llTouch();libPush()},2500); /* il resto, che costa, puo aspettare */
 }
 var PLN=0;
 function salvaPlays(){if(S.key)lsSet("lettore:plays:"+S.key,S.plays||{});PLN=0}
@@ -807,7 +805,7 @@ function build(text,title,blocks,dropped){
   MK={cur:-1,fino:-1};S.cw=null;S.cn=null;S.ca=null;
   S.skippedLines=dropped||0;S.esame=null;ESA.on=false;
   /* una dispensa nuova: via il lavoro della precedente, altrimenti si accavallano */
-  BLK.epoca++;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
+  BLK.epoca++;BLK.n=0;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
   PRE={};PRE2.stop=true;
   try{var pv=$("player");pv.pause();pv.ontimeupdate=null;pv.removeAttribute("src");pv.load()}catch(e){}
   S.playing=false;S.busy=false;try{icon();clearTick()}catch(e){}filoSpegni();
@@ -884,12 +882,12 @@ function build(text,title,blocks,dropped){
   esameTrova();esameRender();srsBadge();
   S.plays=lsGet("lettore:plays:"+S.key)||{};
   var spot=lsGet("lettore:spot:"+S.key);
-  if(spot&&spot.idx>2&&spot.idx<S.items.length-1){
-    $("loader").classList.remove("hide");$("drop").classList.add("hide");$("pasteBox").classList.add("hide");
-    $("resumeBar").classList.remove("hide");
-    $("resumeText").textContent="Eri arrivato alla frase "+(spot.idx+1)+" di "+S.items.length+".";
-    $("resumeGo").onclick=function(){closeResume();jump(spot.idx)};
-    $("resumeNo").onclick=function(){closeResume();jump(firstPlayable())};
+  if(spot&&spot.idx>0&&spot.idx<S.items.length-1){
+    S.idx=spot.idx;                       /* si riprende da soli: nessuna domanda da rispondere */
+    setTimeout(function(){
+      toast("Ripreso dalla frase "+(spot.idx+1),function(){jump(firstPlayable())});
+      try{follow(S.items[S.idx].el)}catch(e){}
+    },400);
   }
   mark();
 }
@@ -1675,7 +1673,7 @@ function velRipr(r){return Math.sqrt(Math.max(0.5,Math.min(2,r||1)))}   /* meta 
 function wrkCodice(){
   return [
   'var ORT="",PHO="",cfg=null,ses=null,mod=null,riuso=true,usi=0,BUF=[],coda=Promise.resolve();',
-  'var OPTS={print:function(l){try{var j=JSON.parse(l);if(j&&j.phoneme_ids&&j.phoneme_ids.length)BUF.push(j.phoneme_ids)}catch(e){}},',
+  'var OPTS={print:function(l){try{var j=JSON.parse(l);if(j&&j.phoneme_ids&&j.phoneme_ids.length)BUF.push({ids:j.phoneme_ids,txt:j.text||""})}catch(e){}},',
   '          printErr:function(){},',
   '          locateFile:function(f){if(/\\.wasm$/.test(f))return PHO+".wasm";if(/\\.data$/.test(f))return PHO+".data";return f}};',
   'function modulo(){',
@@ -1683,48 +1681,60 @@ function wrkCodice(){
   '  if(mod)return Promise.resolve(mod);',
   '  return createPiperPhonemize(OPTS).then(function(m){mod=m;usi=0;return m});',
   '}',
-  'function unGiro(testo,lingua){',
+  'function unGiro(testi,lingua){',
   '  return modulo().then(function(m){',
   '    BUF=[];',
   '    usi++;',
-  '    try{m.callMain(["-l",lingua||"it","--input",JSON.stringify([{text:String(testo).trim()}]),"--espeak_data","/espeak-ng-data"])}catch(e){mod=null;usi=0}',
+  '    var input=JSON.stringify(testi.map(function(t){return {text:String(t).trim()}}));',
+  '    try{m.callMain(["-l",lingua||"it","--input",input,"--espeak_data","/espeak-ng-data"])}catch(e){mod=null;usi=0}',
   '    return new Promise(function(res){setTimeout(function(){res(BUF.slice())},5)});',
   '  });',
   '}',
-  'function fonemi(testo,lingua){',
+  'function fonemi(testi,lingua){',
   '  var riusato=!!mod&&riuso&&usi<25;',
-  '  return unGiro(testo,lingua).then(function(out){',
-  '    if(out.length)return out;',
-  '    mod=null;usi=0;                  /* niente fonemi: si rifa il modulo e si riprova una volta */',
-  '    return unGiro(testo,lingua).then(function(o2){',
+  '  return unGiro(testi,lingua).then(function(out){',
+  '    if(out.length>=testi.length)return out;',
+  '    mod=null;usi=0;                  /* fonemi mancanti: si rifa il modulo e si riprova una volta */',
+  '    return unGiro(testi,lingua).then(function(o2){',
   '      if(o2.length&&riusato){',
-  '        riuso=false;                 /* qui il modulo non si lascia riusare: da ora uno per frase */',
-  '        postMessage({log:"il fonetizzatore non si riusa su questo dispositivo: lo rifaccio a ogni frase"});',
+  '        riuso=false;                 /* qui il modulo non si lascia riusare: uno nuovo a ogni lotto */',
+  '        postMessage({log:"il fonetizzatore non si riusa su questo dispositivo: ne creo uno per ogni blocco"});',
   '      }',
-  '      return o2;',
+  '      return o2.length?o2:out;',
   '    });',
   '  });',
   '}',
-  'function pcm(d){',
-  '  var inf=(cfg&&cfg.inference)||{},sr=(cfg&&cfg.audio&&cfg.audio.sample_rate)||22050;',
-  '  return fonemi(d.testo,d.lingua).then(function(blocchi){',
-  '    var pezzi=[],tot=0;',
-  '    return blocchi.reduce(function(cat,ids){',
+  'function blocco(d){',
+  '  var sr=(cfg&&cfg.audio&&cfg.audio.sample_rate)||22050;',
+  '  var testi=d.frasi.map(function(f){return f.testo});',
+  '  return fonemi(testi,d.lingua).then(function(righe){',
+  '    var perTesto={},n,k;',
+  '    for(n=0;n<righe.length;n++){k=(righe[n].txt||"").trim();if(k&&!(k in perTesto))perTesto[k]=righe[n].ids}',
+  '    var pezzi=[],tempi=[],tot=0,suono=0;',
+  '    return d.frasi.reduce(function(cat,f,n2){',
   '      return cat.then(function(){',
+  '        var r0=righe[n2],chiave=String(f.testo).trim();',
+  '        var ids=(r0&&(!r0.txt||r0.txt.trim()===chiave))?r0.ids:perTesto[chiave];',
+  '        tempi.push(tot/sr);',
+  '        if(!ids||!ids.length){',
+  '          var sil0=Math.round(sr*0.12);pezzi.push(new Float32Array(sil0));tot+=sil0;return;',
+  '        }',
   '        var feeds={input:new ort.Tensor("int64",ids,[1,ids.length]),',
   '                   input_lengths:new ort.Tensor("int64",[ids.length]),',
-  '                   scales:new ort.Tensor("float32",[d.ns,d.ls,d.nw])};',
+  '                   scales:new ort.Tensor("float32",[d.ns,f.ls,d.nw])};',
   '        if(d.multi)feeds.sid=new ort.Tensor("int64",[0]);',
   '        return ses.run(feeds).then(function(r){',
-  '          var k=r.output?"output":Object.keys(r)[0],dd=r[k].data;',
-  '          pezzi.push(dd);tot+=dd.length;',
+  '          var k2=r.output?"output":Object.keys(r)[0],dd=r[k2].data;',
+  '          pezzi.push(dd);tot+=dd.length;suono+=dd.length;',
+  '          var sil=Math.round(Math.max(0,f.pausa||0)*sr);',
+  '          if(sil){pezzi.push(new Float32Array(sil));tot+=sil}',
   '        });',
   '      });',
   '    },Promise.resolve()).then(function(){',
-  '      if(!tot)throw "nessun suono";',
+  '      if(!suono)throw "nessun suono";',
   '      var all=new Float32Array(tot),o=0;',
   '      pezzi.forEach(function(x){all.set(x,o);o+=x.length});',
-  '      return {pcm:all,sr:sr};',
+  '      return {pcm:all,sr:sr,tempi:tempi};',
   '    });',
   '  });',
   '}',
@@ -1740,11 +1750,12 @@ function wrkCodice(){
   '    },function(){postMessage({id:d.id,err:"sessione non creata"})});',
   '    return;',
   '  }',
-  '  if(d.cmd==="pcm"){',
+  '  if(d.cmd==="pcm"||d.cmd==="blocco"){',
   '    if(!ses){postMessage({id:d.id,err:"voce non pronta"});return}',
+  '    var lav=d.cmd==="blocco"?d:{frasi:[{testo:d.testo,ls:d.ls,pausa:0}],ns:d.ns,nw:d.nw,lingua:d.lingua,multi:d.multi};',
   '    coda=coda.then(function(){                 /* uno alla volta: il fonetizzatore non regge due giri insieme */',
-  '      return pcm(d).then(function(r){postMessage({id:d.id,pcm:r.pcm,sr:r.sr},[r.pcm.buffer])},',
-  '                        function(e){postMessage({id:d.id,err:String((e&&e.code)||e||"errore")})});',
+  '      return blocco(lav).then(function(r){postMessage({id:d.id,pcm:r.pcm,sr:r.sr,tempi:r.tempi},[r.pcm.buffer])},',
+  '                             function(e){postMessage({id:d.id,err:String((e&&e.code)||e||"errore")})});',
   '    });',
   '  }',
   '};'
@@ -2044,6 +2055,9 @@ function codaRiempi(){
   }
   passo();
 }
+window.addEventListener("pagehide",function(){try{salvaPlays();saveSpotSubito()}catch(e){}});
+window.addEventListener("blur",function(){try{salvaPlays();saveSpotSubito()}catch(e){}});
+document.addEventListener("freeze",function(){try{salvaPlays();saveSpotSubito()}catch(e){}});
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState!=="visible"){try{salvaPlays();saveSpotSubito()}catch(e){}return}
   var el=$("player");
@@ -2210,13 +2224,67 @@ function filoAccendi(){
   }catch(e){}
 }
 function filoSpegni(){try{if(FILO.el)FILO.el.pause()}catch(e){}}
-function blkGenera(i0,lim){
-  var pezzi=[],tempi=[],tot=0,sr=22050,idx=i0,conf=blkConfine(),giri=0,t0=Date.now(),ep=BLK.epoca;
-  if(!lim){
-    /* quanto audio il telefono genera in un secondo: il blocco dura quel tanto che basta a prepararne un altro */
-    var f=BLK.fatt||1.6;
-    lim=conf?30:Math.max(35,Math.min(90,Math.round(40*f)));
+function blkMisura(lim){
+  if(lim)return lim;
+  var f=BLK.fatt||1.6,n=BLK.n||0;
+  if(blkConfine())return 30;
+  if(n===0)return 12;                 /* i primi blocchi sono corti: si comincia ad ascoltare subito */
+  if(n===1)return 25;
+  return Math.max(35,Math.min(90,Math.round(40*f)));
+}
+function blkRaccogli(i0,lim){
+  var out=[],idx=i0,conf=blkConfine(),giri=0,sec=0,sa;
+  while(idx<S.items.length&&giri<80&&sec<lim){
+    giri++;
+    if(!playable(idx)){sa=nextIdx(idx);if(sa<=idx)break;idx=sa;continue}
+    var it=S.items[idx],pr=prosody(idx),pausa=Math.max(0.12,pr.pause);
+    if(it.w==null)it.w=String(it.speak||it.text||"").split(/\s+/).length;
+    out.push({i:idx,testo:String(it.speak||it.text||""),rate:pr.rate*(it.slow?0.92:1),pausa:pausa,fine:!!it.last});
+    sec+=it.w/(150*(pr.rate||1))*60+pausa;
+    sa=nextIdx(idx);
+    idx=sa<=idx?S.items.length:sa;
+    if(conf&&it.last)break;
   }
+  return {frasi:out,fine:idx};
+}
+function blkGeneraLotto(i0,lim){
+  var ep=BLK.epoca,t0=Date.now(),racc=blkRaccogli(i0,lim);
+  if(!racc.frasi.length)return Promise.resolve(null);
+  return wrkPronta().then(function(){
+    var c=PIP.cfg||{},inf=c.inference||{},q=chiarOra(),base=inf.length_scale!=null?inf.length_scale:1;
+    return wrkInvia({cmd:"blocco",ns:q[0],nw:q[1],
+      lingua:(c.espeak&&c.espeak.voice)||"it",
+      multi:!!(c.speaker_id_map&&Object.keys(c.speaker_id_map).length),
+      frasi:racc.frasi.map(function(f){return {testo:f.testo,ls:base/velRipr(f.rate),pausa:f.pausa}})},null,240000);
+  }).then(function(r){
+    if(ep!==BLK.epoca)return null;
+    var sr=r.sr,tempi=[];
+    (r.tempi||[]).forEach(function(t,n){
+      if(racc.frasi[n])tempi.push({i:racc.frasi[n].i,t:t,fine:racc.frasi[n].fine});
+    });
+    if(!tempi.length)return null;
+    var sec=r.pcm.length/sr,muro=Math.max(0.3,(Date.now()-t0)/1000),f=sec/muro;
+    BLK.fatt=BLK.fatt?(BLK.fatt*0.6+f*0.4):f;
+    blkLog("blocco pronto: "+Math.round(sec)+"s di audio in "+Math.round(muro)+"s (x"+f.toFixed(1)+")");
+    if(f<1.15&&!preMappa())lentoAvviso();
+    return {blob:pipWav(r.pcm,sr),tempi:tempi,fine:racc.fine,ultimo:tempi[tempi.length-1]};
+  }).catch(function(e){
+    var c=(e&&e.code)||"";
+    blkLog("lotto non riuscito ("+(c||"motivo ignoto")+"): calcolo frase per frase");
+    wrkChiudi();WRK.no=true;
+    setStatus("Voce calcolata dentro la pagina: un po' piu lenta, ma si sente.");
+    return blkGeneraUno(i0,lim);
+  });
+}
+function blkGenera(i0,lim){
+  lim=blkMisura(lim);
+  BLK.n=(BLK.n||0)+1;
+  if(!WRK.no&&typeof Worker!=="undefined")return blkGeneraLotto(i0,lim);
+  return blkGeneraUno(i0,lim);
+}
+function blkGeneraUno(i0,lim){
+  var pezzi=[],tempi=[],tot=0,sr=22050,idx=i0,conf=blkConfine(),giri=0,t0=Date.now(),ep=BLK.epoca;
+  lim=blkMisura(lim);
   function uno(){
     if(idx>=S.items.length||giri>80)return Promise.resolve();
     if(tot/sr>=lim)return Promise.resolve();
@@ -3139,14 +3207,14 @@ $("prog").addEventListener("click",function(e){
 $("tabs").addEventListener("click",function(e){
   var b=e.target.closest(".tab");if(!b)return;
   [].forEach.call(this.children,function(c){c.classList.remove("on")});
-  ["lib","idx","find","voice","study"].forEach(function(k){$("p-"+k).classList.add("hide")});
+  ["lib","idx","voice","study"].forEach(function(k){var el=$("p-"+k);if(el)el.classList.add("hide")});
   b.classList.add("on");$("p-"+b.dataset.p).classList.remove("hide");
   $("sideBody").scrollTop=0;
   if(b.dataset.p==="lib")libRender();
   if(b.dataset.p==="idx")sessRender();
   if(b.dataset.p==="study"){esameRender();srsRender();renderBm();renderStats()}
   if(b.dataset.p==="voice")renderDiag();
-  if(b.dataset.p==="find")$("q").focus();
+  if(b.dataset.p==="idx"){try{$("q").value=""}catch(e){}}
 });
 function openSide(on){
   $("side").classList.toggle("open",on);
@@ -3304,7 +3372,7 @@ function vociDisegna(){
   });
 }
 function vociRiparti(){
-  BLK.epoca++;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
+  BLK.epoca++;BLK.n=0;BLK.pronto=null;BLK.dopo=null;BLK.corso=null;BLK.primo=false;BLK.fatt=null;
   PIP.sess=null;PIP.cfg=null;PIP.pronto=false;PIP.carica=null;PIP.peso=0;PRE={};
   wrkChiudi();WRK.no=false;
   try{stop()}catch(e){}
