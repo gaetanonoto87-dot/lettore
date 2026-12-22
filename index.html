@@ -383,6 +383,8 @@ body.notte{filter:brightness(.6) saturate(.85)}
 .now-t{font-size:.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .now-s{font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .capHint{color:var(--accent);font-weight:600}
+.barra{height:4px;border-radius:3px;background:rgba(255,255,255,.1);margin:7px 0 0;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--accent)}
 #reader p,#reader h3,#reader .block{content-visibility:auto;contain-intrinsic-size:auto 90px}
 .transport,.acts{display:flex;align-items:center;gap:6px}
 .ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:.95rem;color:var(--ink);flex:0 0 auto;transition:background .15s,color .15s}
@@ -438,7 +440,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="4.2",APPDATA="17 dicembre 2026";
+var APPVER="4.3",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -918,13 +920,30 @@ function sessioni(min){
   if(cur&&cur.tot>3)out.push(cur);
   return out;
 }
-function sessRiprendi(x){
-  /* una sessione gia iniziata riparte dalla prima frase non ancora sentita */
-  for(var i=x.da;i<=x.a&&i<S.items.length;i++){
-    if(!playable(i))continue;
-    if(!((S.plays&&S.plays[i])||0))return i;
+function secTra(a,b){
+  /* quanti secondi di ascolto ci sono fra due punti: e la linea del tempo della dispensa */
+  if(!S.cw)return 0;
+  var n=S.items.length;
+  a=Math.max(0,Math.min(a,n));b=Math.max(a,Math.min(b,n));
+  return (S.cw[b]-S.cw[a])/(150*S.rate)*60+(S.cn[b]-S.cn[a])*(S.gap+0.12);
+}
+function sessPunto(x){
+  /* dove sei arrivato: l ultima frase sentita, non la prima saltata */
+  var ultimo=-1,i;
+  for(i=Math.min(x.a,S.items.length-1);i>=x.da;i--){
+    if((S.plays&&S.plays[i])||0){ultimo=i;break}
   }
-  return x.da;
+  if(ultimo<0)return {ri:x.da,sec:0,pct:0,iniziata:false,finita:false};
+  var ri=ultimo,giri=0,s;
+  do{
+    s=nextIdx(ri);
+    if(s<=ri){ri=x.a+1;break}
+    ri=s;giri++;
+  }while(ri<=x.a&&!playable(ri)&&giri<500);
+  var finita=ri>x.a;
+  if(finita)ri=x.a;
+  var sec=secTra(x.da,ri);
+  return {ri:ri,sec:sec,pct:x.sec?Math.max(1,Math.min(100,Math.round(sec*100/x.sec))):0,iniziata:true,finita:finita};
 }
 function sessRender(){
   var box=$("sessList");if(!box)return;
@@ -932,14 +951,14 @@ function sessRender(){
   if(ss.length<2){box.innerHTML='<li class="empty">Questa dispensa sta tutta in una sessione.</li>';return}
   ss.forEach(function(x,n){
     var li=document.createElement("li");
-    var sentito=x.tot?Math.round(x.letti*100/x.tot):0;
-    var giri=x.tot?x.volte/x.tot:0;
-    var ri=sessRiprendi(x),parziale=sentito>0&&sentito<97&&ri>x.da;
-    var stato=sentito<=0?"mai ascoltata"
-             :(parziale?("iniziata \u00b7 "+sentito+"% sentito")
+    var p=sessPunto(x),giri=x.tot?x.volte/x.tot:0;
+    var parziale=p.iniziata&&!p.finita&&p.pct<97;
+    var stato=!p.iniziata?"mai ascoltata"
+             :(parziale?("sei al "+p.pct+"% \u00b7 minuto "+Math.round(p.sec/60))
              :(giri>=1.8?("riascoltata "+Math.round(giri)+" volte"):"ascoltata tutta"));
     li.innerHTML='<span class="n">'+(n+1)+'</span>'+esc(x.tit)+
-      '<div class="me" style="margin-top:3px">'+Math.round(x.sec/60)+' min \u00b7 '+stato+'</div>';
+      '<div class="me" style="margin-top:3px">'+Math.round(x.sec/60)+' min \u00b7 '+stato+'</div>'+
+      (parziale?'<div class="barra"><i style="width:'+p.pct+'%"></i></div>':"");
     var az=document.createElement("div");az.className="chips";az.style.margin="7px 0 0";
     function tastoSess(testo,dove,forte){
       var b=document.createElement("button");
@@ -948,13 +967,13 @@ function sessRender(){
       az.appendChild(b);
     }
     if(parziale){
-      tastoSess("Riprendi dal "+sentito+"%",ri,true);
+      tastoSess("Riprendi dal "+p.pct+"%",p.ri,true);
       tastoSess("Da capo",x.da,false);
     }else{
-      tastoSess(sentito<=0?"Parti da qui":"Riascolta",x.da,sentito<=0);
+      tastoSess(!p.iniziata?"Parti da qui":"Riascolta",x.da,!p.iniziata);
     }
     li.appendChild(az);
-    li.onclick=function(){jump(parziale?ri:x.da);openSide(false)};
+    li.onclick=function(){jump(parziale?p.ri:x.da);openSide(false)};
     box.appendChild(li);
   });
 }
@@ -2411,6 +2430,7 @@ function blkFine(b){
   for(var q=0;q<chiusi;q++)addPara();
   S.paraDone+=chiusi;
   var ult=S.items[b.ultimo.i];
+  ascoltato(b.ultimo.i);                 /* l ultima frase del blocco: nessuno la "lascia", va segnata qui */
   S.idx=b.fine;
   if(S.idx>=S.items.length){stop();S.idx=firstPlayable();mark();return}
   mark();saveSpot();
