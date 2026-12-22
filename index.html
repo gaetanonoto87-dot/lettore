@@ -438,7 +438,7 @@ body.notte{filter:brightness(.6) saturate(.85)}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var synth={cancel:function(){},resume:function(){},speak:function(){},getVoices:function(){return[]},speaking:false,pending:false};
-var APPVER="4.0",APPDATA="17 dicembre 2026";
+var APPVER="4.1",APPDATA="17 dicembre 2026";
 var DB=null,UID=null,LIB=false,pushT=null;
 var SOFT=!window.matchMedia||!matchMedia("(prefers-reduced-motion:reduce)").matches;
 var S={items:[],paraStart:[],heads:[],blocks:[],idx:0,playing:false,
@@ -913,6 +913,14 @@ function sessioni(min){
   if(cur&&cur.tot>3)out.push(cur);
   return out;
 }
+function sessRiprendi(x){
+  /* una sessione gia iniziata riparte dalla prima frase non ancora sentita */
+  for(var i=x.da;i<=x.a&&i<S.items.length;i++){
+    if(!playable(i))continue;
+    if(!((S.plays&&S.plays[i])||0))return i;
+  }
+  return x.da;
+}
 function sessRender(){
   var box=$("sessList");if(!box)return;
   var ss=sessioni(60);box.innerHTML="";
@@ -922,10 +930,18 @@ function sessRender(){
     var medie=x.tot?x.volte/x.tot:0;
     var quante=medie<0.2?"mai ascoltata":(medie<1.5?"ascoltata una volta":("ascoltata "+Math.round(medie)+" volte"));
     var sentito=x.tot?Math.round(x.letti*100/x.tot):0;
+    var ri=sessRiprendi(x),parziale=sentito>0&&sentito<97&&ri>x.da;
     li.innerHTML='<span class="n">'+(n+1)+'</span>'+esc(x.tit)+
       '<div class="me" style="margin-top:3px">'+Math.round(x.sec/60)+' min \u00b7 '+quante+
-      (sentito>0?(" \u00b7 "+sentito+"% sentito"):"")+'</div>';
-    li.onclick=function(){jump(x.da);openSide(false)};
+      (sentito>0?(" \u00b7 "+sentito+"% sentito"):"")+
+      (parziale?' \u00b7 riprende dove avevi smesso':"")+'</div>';
+    if(parziale){
+      var az=document.createElement("div");az.className="chips";az.style.margin="6px 0 0";
+      var dc=document.createElement("button");dc.className="chip";dc.style.fontSize=".72rem";dc.textContent="Da capo";
+      dc.onclick=function(e){e.stopPropagation();jump(x.da);openSide(false)};
+      az.appendChild(dc);li.appendChild(az);
+    }
+    li.onclick=function(){jump(ri);openSide(false)};
     box.appendChild(li);
   });
 }
